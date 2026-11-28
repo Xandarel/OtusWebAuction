@@ -1,0 +1,14 @@
+.topbar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 24px;
+    text-align: left;
+}
+
+.topbar nav {
+    margin-left: auto;
+    display: flex;
+    gap: 12px;
+}
