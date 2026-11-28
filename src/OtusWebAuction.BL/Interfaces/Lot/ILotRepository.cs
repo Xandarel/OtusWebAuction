@@ -1,5 +1,6 @@
 ﻿using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Interfaces.Lot
 {
@@ -14,5 +15,7 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         Task<LotDto?> ApproveModerate(long id, CancellationToken ct);
         Task<LotDto?> RejectLotAsync(long id, CancellationToken ct);
         Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct);
+        Task<LotStatus?> GetLotStatusById(long lotId, CancellationToken ct);
+        Task ChangeLotStatus(long lotId, LotStatus newStatus, CancellationToken ct);
     }
 }

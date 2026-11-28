@@ -29,7 +29,7 @@ namespace OtusWebAuction.BL.Lots.Dto
         public decimal? MinStep { get; init; }
 
         /// <summary>Статус лота</summary>
-        public LotStatus Status { get; init; }
+        public LotStatus Status { get; set; }
 
         /// <summary>Статус модерации лота. null - лот ещё не отправлен на модерацию</summary>
         public ModerationStatus? ModerationStatus { get; init; }

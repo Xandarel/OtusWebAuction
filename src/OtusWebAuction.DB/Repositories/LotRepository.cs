@@ -124,5 +124,22 @@ namespace OtusWebAuction.DB.Repositories
 
         public async Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) =>
             await dbContext.Categories.AnyAsync(x => x.Id == categoryId, ct);
+        public Task<LotStatus?> GetLotStatusById(long lotId, CancellationToken ct)
+        {
+            return dbContext.Lots
+                .AsNoTracking()
+                .Where(x => x.Id == lotId)
+                .Select(x => (LotStatus?)x.Status)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public Task ChangeLotStatus(long lotId, LotStatus newStatus, CancellationToken ct)
+        {
+            return dbContext.Lots
+                .Where(x => x.Id == lotId)
+                .ExecuteUpdateAsync(x => x
+                    .SetProperty(lot => lot.Status, newStatus)
+                    .SetProperty(lot => lot.LastUpdatedDate, DateTime.UtcNow), ct);
+        }
     }
 }
