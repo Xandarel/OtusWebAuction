@@ -69,6 +69,7 @@ namespace OtusWebAuction.DB.Repositories
 
             lot.DeleteDate = DateTime.UtcNow;
             lot.LastUpdatedDate = DateTime.UtcNow;
+            lot.Status = LotStatus.Deleted;
             await dbContext.SaveChangesAsync(ct);
 
             return true;

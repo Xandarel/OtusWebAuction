@@ -22,7 +22,7 @@ namespace OtusWebAuction.BL.Lots
             {LotStatus.Delivered, new List<LotStatus> { LotStatus.Closed } }
         };
 
-        public async Task<bool> ChangeLotState(long lotId, LotStatus newStatus, CancellationToken ct)
+        public async Task<LotStatus?> ChangeLotState(long lotId, LotStatus newStatus, CancellationToken ct)
         {
             try
             {
@@ -30,23 +30,24 @@ namespace OtusWebAuction.BL.Lots
                 if (oldStatus is null)
                 {
                     logger.LogWarning("Лот с идентификатором {LotId} не найден", lotId);
-                    return false;
+
+                    return null;
                 }
 
                 if (!_allowedTransitions.TryGetValue(oldStatus.Value, out var allowedStatuses) || !allowedStatuses.Contains(newStatus))
                 {
                     logger.LogWarning("Невозможно изменить состояние лота {LotId} с {CurrentState} на {NewState}", lotId, oldStatus, newStatus);
-                    return false;
+
+                    return oldStatus;
                 }
 
-                await lotRepository.ChangeLotStatus(lotId, newStatus, ct);
-                logger.LogInformation("Состояние лота {LotId} изменено c {OldState} на {NewState}", lotId, oldStatus, newStatus);
-                return true;
+                return newStatus;
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Ошибка при изменении состояния лота {LotId} на {NewState}", lotId, newStatus);
-                return false;
+
+                return null;
             }
         }
     }

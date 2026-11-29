@@ -134,8 +134,8 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            bool moved = await stateMachine.ChangeLotState(id, LotStatus.Deleted, ct);
-            if (!moved)
+            LotStatus? newStatus = await stateMachine.ChangeLotState(id, LotStatus.Deleted, ct);
+            if (newStatus is null || newStatus == lot.Status)
             {
                 logger.LogWarning("DeleteLot отклонён: лот {lotId} нельзя перевести в удалён", id);
                 return new LotResultDto
@@ -153,6 +153,7 @@ namespace OtusWebAuction.BL.Lots
             }
 
             logger.LogInformation("Лот {lotId} удалён пользователем {userId}", id, sellerId);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Deleted
