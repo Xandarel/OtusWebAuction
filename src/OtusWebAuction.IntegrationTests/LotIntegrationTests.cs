@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
 using OtusWebAuction.BL.Users.Register;
+using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.IntegrationTests.Infrastructure;
 
 namespace OtusWebAuction.IntegrationTests
@@ -56,6 +57,7 @@ namespace OtusWebAuction.IntegrationTests
             Assert.Equal(request.StartPrice, lot.StartPrice);
             Assert.Equal(request.BuyoutPrice, lot.BuyoutPrice);
             Assert.Equal(request.MinStep, lot.MinStep);
+            Assert.Equal(LotStatus.Draft, lot.Status);
             Assert.Null(lot.ModerationStatus);
         }
     }

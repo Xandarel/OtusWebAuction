@@ -4,8 +4,13 @@ using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Lots
 {
-    internal sealed class LotStateMachineHandler(ILotRepository lotRepository, ILogger<LotHandler> logger)
+    public sealed class LotStateMachineHandler(ILotRepository lotRepository, ILogger<LotHandler> logger)
     {
+        /// <summary>
+        /// Вход в автомат: новый лот появляется черновиком.
+        /// </summary>
+        public LotStatus InitialStatus => LotStatus.Draft;
+
         private static readonly Dictionary<LotStatus, IReadOnlyCollection<LotStatus>> _allowedTransitions = new()
         {
             { LotStatus.Draft, new List<LotStatus> { LotStatus.Published, LotStatus.Cancelled, LotStatus.Archived, LotStatus.Deleted } },

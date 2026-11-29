@@ -8,7 +8,7 @@ namespace OtusWebAuction.BL.Interfaces.Lot
     {
         Task<LotDto?> GetByIdAsync(long id, CancellationToken ct);
         Task<bool> ExistsAsync(long id, CancellationToken ct);
-        Task<LotDto> CreateLotAsync(CreateLotRequest request, Guid sellerId, CancellationToken ct);
+        Task<LotDto> CreateLotAsync(CreateLotRequest request, Guid sellerId, LotStatus initialStatus, CancellationToken ct);
         Task<LotDto?> UpdateLotAsync(long id, UpdateLotRequest request, CancellationToken ct);
         Task<bool> DeleteLotAsync(long id, CancellationToken ct);
         Task<LotDto?> SendToModerateAsync(long id, CancellationToken ct);

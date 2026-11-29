@@ -6,7 +6,10 @@ using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Lots
 {
-    public sealed class LotHandler(ILotRepository lotRepository, ILogger<LotHandler> logger) : ILotHandler
+    public sealed class LotHandler(
+        ILotRepository lotRepository,
+        LotStateMachineHandler stateMachine,
+        ILogger<LotHandler> logger) : ILotHandler
     {
         public async Task<LotResultDto> GetLot(long id, CancellationToken ct)
         {
@@ -36,17 +39,16 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            //TODO разкомитить когда появятся категории
-            //if (!await lotRepository.CategoryExistsAsync(request.CategoryId, ct))
-            //{
-            //    return new LotResultDto
-            //    {
-            //        Status = LotResultStatus.InvalidData,
-            //        Message = $"Категория с id {request.CategoryId} не найдена."
-            //    };
-            //}
+            if (!await lotRepository.CategoryExistsAsync(request.CategoryId, ct))
+            {
+                return new LotResultDto
+                {
+                    Status = LotResultStatus.InvalidData,
+                    Message = $"Категория с id {request.CategoryId} не найдена."
+                };
+            }
 
-            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, ct);
+            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
             logger.LogInformation("Лот {lotId} создан пользователем {userId}", lot.Id, sellerId);
             return new LotResultDto
             {
@@ -132,7 +134,24 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            await lotRepository.DeleteLotAsync(id, ct);
+            bool moved = await stateMachine.ChangeLotState(id, LotStatus.Deleted, ct);
+            if (!moved)
+            {
+                logger.LogWarning("DeleteLot отклонён: лот {lotId} нельзя перевести в удалён", id);
+                return new LotResultDto
+                {
+                    Status = LotResultStatus.InvalidData,
+                    Message = "Удалить можно только черновик."
+                };
+            }
+
+            bool deleted = await lotRepository.DeleteLotAsync(id, ct);
+            if (!deleted)
+            {
+                logger.LogWarning("DeleteLot отклонён: лот {lotId} не найден при скрытии", id);
+                return NotFound(id);
+            }
+
             logger.LogInformation("Лот {lotId} удалён пользователем {userId}", id, sellerId);
             return new LotResultDto
             {

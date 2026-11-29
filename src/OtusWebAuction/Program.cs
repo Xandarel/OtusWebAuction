@@ -129,6 +129,7 @@ namespace OtusWebAuction
                 services.AddTransient<IUserHandler, UserHandler>();
                 services.AddTransient<ICategoryHandler, CategoryHandler>();
                 services.AddTransient<ILotRepository, LotRepository>();
+                services.AddTransient<LotStateMachineHandler>();
                 services.AddTransient<ILotHandler, LotHandler>();
                 services.AddTransient<IPasswordHasher, UserPasswordHasher>();
                 services.AddTransient<JwtTokenFactory>();

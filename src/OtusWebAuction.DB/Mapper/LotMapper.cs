@@ -18,6 +18,7 @@ namespace OtusWebAuction.DB.Mapper
         [MapperIgnoreTarget(nameof(Lot.Category))]
         [MapperIgnoreTarget(nameof(Lot.User))]
         [MapperIgnoreTarget(nameof(Lot.Bets))]
+        [MapperIgnoreTarget(nameof(Lot.LotStateHistories))]
         public static partial Lot ToLot(CreateLotRequest request);
 
         [MapperIgnoreTarget(nameof(Lot.Id))]
@@ -30,6 +31,7 @@ namespace OtusWebAuction.DB.Mapper
         [MapperIgnoreTarget(nameof(Lot.Category))]
         [MapperIgnoreTarget(nameof(Lot.User))]
         [MapperIgnoreTarget(nameof(Lot.Bets))]
+        [MapperIgnoreTarget(nameof(Lot.LotStateHistories))]
         public static partial void Apply(UpdateLotRequest request, Lot lot);
 
         [MapperIgnoreSource(nameof(Lot.LastUpdatedDate))]
@@ -37,6 +39,7 @@ namespace OtusWebAuction.DB.Mapper
         [MapperIgnoreSource(nameof(Lot.Bets))]
         [MapperIgnoreSource(nameof(Lot.Category))]
         [MapperIgnoreSource(nameof(Lot.User))]
+        [MapperIgnoreSource(nameof(Lot.LotStateHistories))]
         public static partial LotDto ToLotDto(Lot lot);
     }
 }

@@ -28,12 +28,12 @@ namespace OtusWebAuction.DB.Repositories
         public Task<bool> ExistsAsync(long id, CancellationToken ct) =>
             dbContext.Lots.AnyAsync(x => x.Id == id, ct);
 
-        public async Task<LotDto> CreateLotAsync(CreateLotRequest request, Guid sellerId, CancellationToken ct)
+        public async Task<LotDto> CreateLotAsync(CreateLotRequest request, Guid sellerId, LotStatus initialStatus, CancellationToken ct)
         {
             DateTime now = DateTime.UtcNow;
             Lot lot = LotMapper.ToLot(request);
             lot.SellerId = sellerId;
-            lot.Status = LotStatus.Draft;
+            lot.Status = initialStatus;
             lot.CreatedDate = now;
             lot.LastUpdatedDate = now;
             await dbContext.Lots.AddAsync(lot, ct);
@@ -123,7 +123,7 @@ namespace OtusWebAuction.DB.Repositories
         }
 
         public async Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) =>
-            await dbContext.Categories.AnyAsync(x => x.Id == categoryId, ct);
+            await dbContext.Categories.AnyAsync(x => x.Id == categoryId && x.IsActive == true, ct);
         public Task<LotStatus?> GetLotStatusById(long lotId, CancellationToken ct)
         {
             return dbContext.Lots

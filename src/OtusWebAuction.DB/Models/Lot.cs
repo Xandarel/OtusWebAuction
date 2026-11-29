@@ -88,5 +88,7 @@ namespace OtusWebAuction.DB.Models
         /// Список ставок по Лоту
         /// </summary>
         public virtual List<Bet>? Bets { get; init; }
+
+        public virtual List<LotStateHistory>? LotStateHistories { get; init; }
     }
 }
