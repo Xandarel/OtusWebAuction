@@ -10,10 +10,14 @@ namespace OtusWebAuction.DB.Configurations
         {
             builder.ToTable("Lots");
             builder.HasKey(x => x.Id);
-            builder.Property(x => x.Name).IsRequired();
+            builder.Property(x => x.Name);
             builder.Property(x => x.Description);
             builder.Property(x => x.SellerId).IsRequired();
-            builder.Property(x => x.CategoryId).IsRequired();
+            builder.Property(x => x.CategoryId);
+            builder.HasOne(x => x.Category)
+                .WithMany()
+                .HasForeignKey(x => x.CategoryId)
+                .IsRequired(false);
             builder.Property(x => x.StartPrice);
             builder.Property(x => x.BuyoutPrice);
             builder.Property(x => x.MinStep);

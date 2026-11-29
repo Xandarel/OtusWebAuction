@@ -39,17 +39,39 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            if (!await lotRepository.CategoryExistsAsync(request.CategoryId, ct))
+            if (request.CategoryId is int categoryId
+                && !await lotRepository.CategoryExistsAsync(categoryId, ct))
             {
+                logger.LogWarning("CreateLot отклонён: категория с id {categoryId} не найдена", categoryId);
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
-                    Message = $"Категория с id {request.CategoryId} не найдена."
+                    Message = $"Категория с id {categoryId} не найдена."
                 };
             }
 
             LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
-            logger.LogInformation("Лот {lotId} создан пользователем {userId}", lot.Id, sellerId);
+            if (CanPublish(request))
+            {
+                LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Published, ct);
+                if (published == LotStatus.Published)
+                {
+                    await lotRepository.ChangeLotStatus(lot.Id, LotStatus.Published, ct);
+                    lot.Status = LotStatus.Published;
+                }
+                else
+                {
+                    logger.LogWarning(
+                        "Лот {lotId} оставлен черновиком: переход в Published не подтверждён",
+                        lot.Id);
+                }
+            }
+
+            logger.LogInformation(
+                "Лот {lotId} создан пользователем {userId} в статусе {status}",
+                lot.Id,
+                sellerId,
+                lot.Status);
             return new LotResultDto
             {
                 Status = LotResultStatus.Created,
@@ -285,6 +307,13 @@ namespace OtusWebAuction.BL.Lots
             Message = $"Лот с id {id} не найден."
         };
 
+        private static bool CanPublish(CreateLotRequest request) =>
+            !string.IsNullOrWhiteSpace(request.Name)
+            && request.CategoryId is > 0
+            && request.StartPrice is > 0
+            && request.BuyoutPrice is not null
+            && request.MinStep is > 0;
+
         private static string? ValidatePrices(decimal? startPrice, decimal? buyoutPrice, decimal? minStep)
         {
             if (startPrice is not null && startPrice <= 0)
@@ -295,6 +324,11 @@ namespace OtusWebAuction.BL.Lots
             if (minStep is not null && minStep <= 0)
             {
                 return "Минимальное повышение ставки должно быть больше нуля.";
+            }
+
+            if (buyoutPrice is not null && buyoutPrice <= 0)
+            {
+                return "Цена выкупа должна быть больше нуля.";
             }
 
             if (startPrice is not null
