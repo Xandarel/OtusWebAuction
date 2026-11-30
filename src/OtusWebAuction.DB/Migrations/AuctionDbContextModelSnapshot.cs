@@ -99,6 +99,9 @@ namespace OtusWebAuction.DB.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("EndAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("LastUpdatedDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -123,6 +126,10 @@ namespace OtusWebAuction.DB.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("EndAt")
+                        .HasDatabaseName("IX_Lots_EndAt_Active")
+                        .HasFilter("\"Status\" = 10 AND \"EndAt\" IS NOT NULL AND \"DeleteDate\" IS NULL");
 
                     b.HasIndex("SellerId");
 

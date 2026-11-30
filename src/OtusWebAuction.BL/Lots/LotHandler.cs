@@ -56,8 +56,8 @@ namespace OtusWebAuction.BL.Lots
                 LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Active, ct);
                 if (published == LotStatus.Active)
                 {
-                    await lotRepository.ChangeLotStatus(lot.Id, LotStatus.Active, ct);
-                    lot.Status = LotStatus.Active;
+                    await lotRepository.ChangeLotStatus(lot.Id, published.Value, ct);
+                    lot.Status = published.Value;
                 }
                 else
                 {

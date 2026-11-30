@@ -134,13 +134,22 @@ namespace OtusWebAuction.DB.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
-        public Task ChangeLotStatus(long lotId, LotStatus newStatus, CancellationToken ct)
+        public async Task ChangeLotStatus(long lotId, LotStatus newStatus, CancellationToken ct)
         {
-            return dbContext.Lots
+            await dbContext.Lots
                 .Where(x => x.Id == lotId)
                 .ExecuteUpdateAsync(x => x
                     .SetProperty(lot => lot.Status, newStatus)
                     .SetProperty(lot => lot.LastUpdatedDate, DateTime.UtcNow), ct);
+        }
+
+        public async Task<IEnumerable<long>> GetLotIdsByStatus(LotStatus status, DateTime date, CancellationToken ct)
+        {
+            return await dbContext.Lots
+                .AsNoTracking()
+                .Where(x => x.Status == status && x.EndAt < date)
+                .Select(x => x.Id)
+                .ToListAsync(ct);
         }
     }
 }

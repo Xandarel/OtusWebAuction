@@ -31,6 +31,10 @@ namespace OtusWebAuction.DB.Configurations
             // Мягкое удаление: удалённые лоты не попадают в обычные запросы.
             // Если нужны и удалённые записи (админские сценарии), используйте IgnoreQueryFilters().
             builder.HasQueryFilter(x => x.DeleteDate == null);
+
+            builder.HasIndex(x => x.EndAt)
+    .HasDatabaseName("IX_Lots_EndAt_Active")
+    .HasFilter("\"Status\" = 10 AND \"EndAt\" IS NOT NULL AND \"DeleteDate\" IS NULL");
         }
     }
 }
