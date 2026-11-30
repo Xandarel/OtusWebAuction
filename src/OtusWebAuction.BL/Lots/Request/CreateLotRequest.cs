@@ -1,5 +1,8 @@
 ﻿namespace OtusWebAuction.BL.Lots.Request
 {
+    /// <summary>
+    /// Запрос для создания лота
+    /// </summary>
     public sealed record CreateLotRequest
     {
         /// <summary>Наименование лота</summary>
@@ -19,5 +22,10 @@
 
         /// <summary>Минимальное повышение ставки</summary>
         public decimal? MinStep { get; set; }
+
+        /// <summary>
+        /// Дата окончания торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
     }
 }

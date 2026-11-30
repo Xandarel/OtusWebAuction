@@ -36,5 +36,9 @@ namespace OtusWebAuction.BL.Lots.Dto
 
         /// <summary>Дата создания лота</summary>
         public DateTime CreatedDate { get; init; }
+        /// <summary>
+        /// Дата окончания торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
     }
 }

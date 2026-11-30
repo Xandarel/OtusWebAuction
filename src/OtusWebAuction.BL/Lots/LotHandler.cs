@@ -312,7 +312,8 @@ namespace OtusWebAuction.BL.Lots
             && request.CategoryId is > 0
             && request.StartPrice is > 0
             && request.BuyoutPrice is not null
-            && request.MinStep is > 0;
+            && request.MinStep is > 0
+            && request.EndAt is not null;
 
         private static string? ValidatePrices(decimal? startPrice, decimal? buyoutPrice, decimal? minStep)
         {

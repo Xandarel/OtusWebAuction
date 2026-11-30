@@ -26,6 +26,7 @@ namespace OtusWebAuction.DB.Configurations
             builder.Property(x => x.CreatedDate).IsRequired();
             builder.Property(x => x.LastUpdatedDate).IsRequired();
             builder.Property(x => x.DeleteDate);
+            builder.Property(x => x.EndAt);
 
             // Мягкое удаление: удалённые лоты не попадают в обычные запросы.
             // Если нужны и удалённые записи (админские сценарии), используйте IgnoreQueryFilters().

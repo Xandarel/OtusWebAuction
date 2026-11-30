@@ -39,7 +39,8 @@ namespace OtusWebAuction.IntegrationTests
                 CategoryId = categoryId,
                 StartPrice = 100m,
                 BuyoutPrice = 500m,
-                MinStep = 10m
+                MinStep = 10m,
+                EndAt = DateTime.UtcNow.AddDays(7)
             };
 
             HttpResponseMessage response = await Client.PostAsJsonAsync("/Lot/CreateLot", request, _jsonOptions);

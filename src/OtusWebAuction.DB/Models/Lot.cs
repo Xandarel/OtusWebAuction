@@ -85,6 +85,11 @@ namespace OtusWebAuction.DB.Models
         public DateTime? DeleteDate { get; set; }
 
         /// <summary>
+        /// Дата завершения торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
+
+        /// <summary>
         /// Список ставок по Лоту
         /// </summary>
         public virtual List<Bet>? Bets { get; init; }
