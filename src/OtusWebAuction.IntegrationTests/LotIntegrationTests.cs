@@ -57,7 +57,7 @@ namespace OtusWebAuction.IntegrationTests
             Assert.Equal(request.StartPrice, lot.StartPrice);
             Assert.Equal(request.BuyoutPrice, lot.BuyoutPrice);
             Assert.Equal(request.MinStep, lot.MinStep);
-            Assert.Equal(LotStatus.Published, lot.Status);
+            Assert.Equal(LotStatus.Active, lot.Status);
             Assert.Null(lot.ModerationStatus);
         }
 

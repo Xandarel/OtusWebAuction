@@ -13,8 +13,7 @@ namespace OtusWebAuction.BL.Lots
 
         private static readonly Dictionary<LotStatus, IReadOnlyCollection<LotStatus>> _allowedTransitions = new()
         {
-            { LotStatus.Draft, new List<LotStatus> { LotStatus.Published, LotStatus.Cancelled, LotStatus.Archived, LotStatus.Deleted } },
-            { LotStatus.Published, new List<LotStatus> { LotStatus.Active, LotStatus.Cancelled } },
+            { LotStatus.Draft, new List<LotStatus> { LotStatus.Active, LotStatus.Cancelled, LotStatus.Archived, LotStatus.Deleted } },
             { LotStatus.Active, new List<LotStatus> { LotStatus.Finished, LotStatus.Cancelled } },
             { LotStatus.Finished, new List<LotStatus> { LotStatus.Paid} },
             {LotStatus.Paid, new List<LotStatus> { LotStatus.Sended } },

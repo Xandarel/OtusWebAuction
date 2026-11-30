@@ -53,11 +53,11 @@ namespace OtusWebAuction.BL.Lots
             LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
             if (CanPublish(request))
             {
-                LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Published, ct);
-                if (published == LotStatus.Published)
+                LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Active, ct);
+                if (published == LotStatus.Active)
                 {
-                    await lotRepository.ChangeLotStatus(lot.Id, LotStatus.Published, ct);
-                    lot.Status = LotStatus.Published;
+                    await lotRepository.ChangeLotStatus(lot.Id, LotStatus.Active, ct);
+                    lot.Status = LotStatus.Active;
                 }
                 else
                 {

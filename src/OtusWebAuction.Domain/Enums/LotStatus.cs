@@ -7,10 +7,6 @@
         /// Черновик
         /// </summary>
         Draft = 0,
-        /// <summary>
-        /// Опубликован
-        /// </summary>
-        Published = 1,
 
         /// <summary>
         /// Удален
