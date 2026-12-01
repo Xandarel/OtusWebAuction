@@ -143,6 +143,15 @@ namespace OtusWebAuction.DB.Repositories
                     .SetProperty(lot => lot.LastUpdatedDate, DateTime.UtcNow), ct);
         }
 
+        public Task<int> ChangeLotStatusFrom(long lotId, LotStatus requiredStatus, LotStatus newStatus, CancellationToken ct)
+        {
+            return dbContext.Lots
+                .Where(x => x.Id == lotId && x.Status == requiredStatus)
+                .ExecuteUpdateAsync(x => x
+                    .SetProperty(lot => lot.Status, newStatus)
+                    .SetProperty(lot => lot.LastUpdatedDate, DateTime.UtcNow), ct);
+        }
+
         public async Task<IEnumerable<long>> GetLotIdsByStatus(LotStatus status, DateTime date, CancellationToken ct)
         {
             return await dbContext.Lots

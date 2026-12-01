@@ -22,7 +22,16 @@ namespace OtusWebAuction.BL.Lots
                         continue;
                     }
 
-                    await lotRepository.ChangeLotStatus(lotId, LotStatus.Finished, ct);
+                    int updated = await lotRepository.ChangeLotStatusFrom(lotId, LotStatus.Active, LotStatus.Finished, ct);
+                    if (updated == 0)
+                    {
+                        logger.LogInformation(
+                            "Лот {lotId} не переведён в {status}: статус уже изменился",
+                            lotId,
+                            LotStatus.Finished);
+                        continue;
+                    }
+
                     logger.LogInformation("Лот {lotId} переведён в {status}: срок торгов истёк", lotId, LotStatus.Finished);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)

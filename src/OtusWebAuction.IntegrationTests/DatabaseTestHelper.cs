@@ -12,16 +12,22 @@ namespace OtusWebAuction.IntegrationTests
             using IServiceScope scope = factory.Services.CreateScope();
             AuctionDbContext dbContext = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
 
-            Category? existingCategory = await dbContext.Categories.AsNoTracking().FirstOrDefaultAsync();
+            Category? existingCategory = await dbContext.Categories
+                .FirstOrDefaultAsync(x => x.IsActive);
             if (existingCategory is not null)
             {
                 return existingCategory.Id;
             }
 
-            await dbContext.Database.ExecuteSqlRawAsync(
-                "INSERT INTO \"Categories\" (\"Id\", \"ParentId\", \"Name\") OVERRIDING SYSTEM VALUE VALUES (1, 1, 'Test category');");
+            Category category = new Category
+            {
+                Name = "Test category",
+                IsActive = true
+            };
+            dbContext.Categories.Add(category);
+            await dbContext.SaveChangesAsync();
 
-            return 1;
+            return category.Id;
         }
     }
 }

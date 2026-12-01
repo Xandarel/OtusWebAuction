@@ -28,7 +28,8 @@ namespace OtusWebAuction.BL.Lots
 
         public async Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct)
         {
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
+                ?? ValidateEndAt(request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("CreateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -99,7 +100,8 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
+                ?? ValidateEndAt(request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("UpdateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -337,6 +339,16 @@ namespace OtusWebAuction.BL.Lots
                 && buyoutPrice < startPrice)
             {
                 return "Цена выкупа не может быть меньше стартовой цены.";
+            }
+
+            return null;
+        }
+
+        private static string? ValidateEndAt(DateTime? endAt)
+        {
+            if (endAt is not null && endAt <= DateTime.UtcNow)
+            {
+                return "Дата окончания торгов должна быть в будущем.";
             }
 
             return null;
