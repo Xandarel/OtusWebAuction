@@ -6,6 +6,8 @@ using Microsoft.OpenApi;
 using OtusWebAuction.BL.Catrgory;
 using OtusWebAuction.BL.Interfaces;
 using OtusWebAuction.BL.Interfaces.Categories;
+using OtusWebAuction.BL.Bets;
+using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.BL.Lots;
@@ -130,6 +132,8 @@ namespace OtusWebAuction
                 services.AddTransient<ICategoryHandler, CategoryHandler>();
                 services.AddTransient<ILotRepository, LotRepository>();
                 services.AddTransient<ILotHandler, LotHandler>();
+                services.AddTransient<IBetRepository, BetRepository>();
+                services.AddTransient<IBetHandler, BetHandler>();
                 services.AddTransient<IPasswordHasher, UserPasswordHasher>();
                 services.AddTransient<JwtTokenFactory>();
                 services.AddOptions<PostgresOptions>().BindConfiguration(PostgresOptions.SectionName);
