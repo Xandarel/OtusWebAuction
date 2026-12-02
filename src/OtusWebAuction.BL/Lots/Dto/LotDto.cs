@@ -8,19 +8,19 @@ namespace OtusWebAuction.BL.Lots.Dto
         public required long Id { get; init; }
 
         /// <summary>Наименование лота</summary>
-        public required string Name { get; init; }
+        public string? Name { get; init; }
 
         /// <summary>Подробное описание лота</summary>
         public string? Description { get; init; }
 
         /// <summary>Категория лота</summary>
-        public int CategoryId { get; init; }
+        public int? CategoryId { get; init; }
 
         /// <summary>Продавец</summary>
         public Guid SellerId { get; init; }
 
         /// <summary>Стартовая цена</summary>
-        public decimal StartPrice { get; init; }
+        public decimal? StartPrice { get; init; }
 
         /// <summary>Цена немедленного выкупа</summary>
         public decimal? BuyoutPrice { get; init; }
@@ -29,12 +29,16 @@ namespace OtusWebAuction.BL.Lots.Dto
         public decimal? MinStep { get; init; }
 
         /// <summary>Статус лота</summary>
-        public LotStatus Status { get; init; }
+        public LotStatus Status { get; set; }
 
         /// <summary>Статус модерации лота. null - лот ещё не отправлен на модерацию</summary>
         public ModerationStatus? ModerationStatus { get; init; }
 
         /// <summary>Дата создания лота</summary>
         public DateTime CreatedDate { get; init; }
+        /// <summary>
+        /// Дата окончания торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
     }
 }

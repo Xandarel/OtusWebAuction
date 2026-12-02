@@ -1,23 +1,31 @@
 ﻿namespace OtusWebAuction.BL.Lots.Request
 {
+    /// <summary>
+    /// Запрос для создания лота
+    /// </summary>
     public sealed record CreateLotRequest
     {
         /// <summary>Наименование лота</summary>
-        public required string Name { get; set; }
+        public string? Name { get; set; }
 
         /// <summary>Описание лота</summary>
         public string? Description { get; set; }
 
         /// <summary>Категория лота</summary>
-        public required int CategoryId { get; set; }
+        public int? CategoryId { get; set; }
 
         /// <summary>Стартовая цена лота</summary>
-        public required decimal StartPrice { get; set; }
+        public decimal? StartPrice { get; set; }
 
         /// <summary>Цена немедленного выкупа</summary>
         public decimal? BuyoutPrice { get; set; }
 
         /// <summary>Минимальное повышение ставки</summary>
-        public required decimal MinStep { get; set; }
+        public decimal? MinStep { get; set; }
+
+        /// <summary>
+        /// Дата окончания торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
     }
 }

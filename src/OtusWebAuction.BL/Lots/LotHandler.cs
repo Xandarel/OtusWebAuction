@@ -6,7 +6,10 @@ using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Lots
 {
-    public sealed class LotHandler(ILotRepository lotRepository, ILogger<LotHandler> logger) : ILotHandler
+    public sealed class LotHandler(
+        ILotRepository lotRepository,
+        LotStateMachineHandler stateMachine,
+        ILogger<LotHandler> logger) : ILotHandler
     {
         public async Task<LotResultDto> GetLot(long id, CancellationToken ct)
         {
@@ -25,7 +28,8 @@ namespace OtusWebAuction.BL.Lots
 
         public async Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct)
         {
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
+                ?? ValidateEndAt(request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("CreateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -36,18 +40,39 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            //TODO разкомитить когда появятся категории
-            //if (!await lotRepository.CategoryExistsAsync(request.CategoryId, ct))
-            //{
-            //    return new LotResultDto
-            //    {
-            //        Status = LotResultStatus.InvalidData,
-            //        Message = $"Категория с id {request.CategoryId} не найдена."
-            //    };
-            //}
+            if (request.CategoryId is int categoryId
+                && !await lotRepository.CategoryExistsAsync(categoryId, ct))
+            {
+                logger.LogWarning("CreateLot отклонён: категория с id {categoryId} не найдена", categoryId);
+                return new LotResultDto
+                {
+                    Status = LotResultStatus.InvalidData,
+                    Message = $"Категория с id {categoryId} не найдена."
+                };
+            }
 
-            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, ct);
-            logger.LogInformation("Лот {lotId} создан пользователем {userId}", lot.Id, sellerId);
+            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
+            if (CanPublish(request))
+            {
+                LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Active, ct);
+                if (published == LotStatus.Active)
+                {
+                    await lotRepository.ChangeLotStatus(lot.Id, published.Value, ct);
+                    lot.Status = published.Value;
+                }
+                else
+                {
+                    logger.LogWarning(
+                        "Лот {lotId} оставлен черновиком: переход в Published не подтверждён",
+                        lot.Id);
+                }
+            }
+
+            logger.LogInformation(
+                "Лот {lotId} создан пользователем {userId} в статусе {status}",
+                lot.Id,
+                sellerId,
+                lot.Status);
             return new LotResultDto
             {
                 Status = LotResultStatus.Created,
@@ -75,7 +100,8 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
+                ?? ValidateEndAt(request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("UpdateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -132,8 +158,26 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            await lotRepository.DeleteLotAsync(id, ct);
+            LotStatus? newStatus = await stateMachine.ChangeLotState(id, LotStatus.Deleted, ct);
+            if (newStatus is null || newStatus == lot.Status)
+            {
+                logger.LogWarning("DeleteLot отклонён: лот {lotId} нельзя перевести в удалён", id);
+                return new LotResultDto
+                {
+                    Status = LotResultStatus.InvalidData,
+                    Message = "Удалить можно только черновик."
+                };
+            }
+
+            bool deleted = await lotRepository.DeleteLotAsync(id, ct);
+            if (!deleted)
+            {
+                logger.LogWarning("DeleteLot отклонён: лот {lotId} не найден при скрытии", id);
+                return NotFound(id);
+            }
+
             logger.LogInformation("Лот {lotId} удалён пользователем {userId}", id, sellerId);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Deleted
@@ -265,6 +309,14 @@ namespace OtusWebAuction.BL.Lots
             Message = $"Лот с id {id} не найден."
         };
 
+        private static bool CanPublish(CreateLotRequest request) =>
+            !string.IsNullOrWhiteSpace(request.Name)
+            && request.CategoryId is > 0
+            && request.StartPrice is > 0
+            && request.BuyoutPrice is not null
+            && request.MinStep is > 0
+            && request.EndAt is not null;
+
         private static string? ValidatePrices(decimal? startPrice, decimal? buyoutPrice, decimal? minStep)
         {
             if (startPrice is not null && startPrice <= 0)
@@ -277,11 +329,26 @@ namespace OtusWebAuction.BL.Lots
                 return "Минимальное повышение ставки должно быть больше нуля.";
             }
 
+            if (buyoutPrice is not null && buyoutPrice <= 0)
+            {
+                return "Цена выкупа должна быть больше нуля.";
+            }
+
             if (startPrice is not null
                 && buyoutPrice is not null
                 && buyoutPrice < startPrice)
             {
                 return "Цена выкупа не может быть меньше стартовой цены.";
+            }
+
+            return null;
+        }
+
+        private static string? ValidateEndAt(DateTime? endAt)
+        {
+            if (endAt is not null && endAt <= DateTime.UtcNow)
+            {
+                return "Дата окончания торгов должна быть в будущем.";
             }
 
             return null;

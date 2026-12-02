@@ -19,7 +19,8 @@ namespace OtusWebAuction.IntegrationTests
                     ["Postgres:Port"] = "5434",
                     ["Postgres:Database"] = "auction_test",
                     ["Postgres:Username"] = "postgres",
-                    ["Postgres:Password"] = "postgres"
+                    ["Postgres:Password"] = "postgres",
+                    ["LotExpiration:PollIntervalSeconds"] = "3600"
                 };
 
                 if (!string.IsNullOrWhiteSpace(ConnectionString))

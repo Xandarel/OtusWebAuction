@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using OtusWebAuction.Background;
 using OtusWebAuction.BL.Catrgory;
 using OtusWebAuction.BL.Interfaces;
 using OtusWebAuction.BL.Interfaces.Categories;
@@ -129,6 +130,7 @@ namespace OtusWebAuction
                 services.AddTransient<IUserHandler, UserHandler>();
                 services.AddTransient<ICategoryHandler, CategoryHandler>();
                 services.AddTransient<ILotRepository, LotRepository>();
+                services.AddTransient<LotStateMachineHandler>();
                 services.AddTransient<ILotHandler, LotHandler>();
                 services.AddTransient<IPasswordHasher, UserPasswordHasher>();
                 services.AddTransient<JwtTokenFactory>();
@@ -138,6 +140,11 @@ namespace OtusWebAuction
                     .Get<PostgresOptions>()
                     ?? throw new InvalidOperationException("Section 'Postgres' is missing.");
                 services.AddDatabase(postgres.BuildConnectionString());
+
+                services.AddTransient<LotStateMachineHandler>();
+                services.AddScoped<LotExpirationHandler>();
+                services.AddHostedService<LotExpirationBackgroundService>();
+                services.AddOptions<LotExpirationOptions>().BindConfiguration(LotExpirationOptions.SectionName);
             });
 
             WebApplication app = builder.Build();

@@ -12,9 +12,15 @@ namespace OtusWebAuction.Controllers
     [Route("[controller]")]
     public class LotController(ILotHandler lotHandler, ILogger<LotController> logger) : ControllerBase
     {
+        /// <summary>
+        /// Создать лот аукциона
+        /// </summary>
+        /// <param name="request">запрос</param>
+        /// <param name="ct">токен отмены</param>
+        /// <returns>данные о созданном лоте</returns>
         [Authorize]
         [HttpPost("CreateLot")]
-        public async Task<IActionResult> CreateLot(CreateLotRequest request, CancellationToken ct)
+        public async Task<ActionResult<LotDto>> CreateLot(CreateLotRequest request, CancellationToken ct)
         {
             if (User.GetUserId() is not { } sellerId)
             {
@@ -30,9 +36,16 @@ namespace OtusWebAuction.Controllers
             };
         }
 
+        /// <summary>
+        /// Обновить данные лота
+        /// </summary>
+        /// <param name="id">идентификатор лота</param>
+        /// <param name="request">обновленные данные</param>
+        /// <param name="ct">токен отмены</param>
+        /// <returns></returns>
         [Authorize]
         [HttpPatch("UpdateLot/{id:long}")]
-        public async Task<IActionResult> UpdateLot(long id, UpdateLotRequest request, CancellationToken ct)
+        public async Task<ActionResult<LotDto>> UpdateLot(long id, UpdateLotRequest request, CancellationToken ct)
         {
             if (User.GetUserId() is not { } sellerId)
             {

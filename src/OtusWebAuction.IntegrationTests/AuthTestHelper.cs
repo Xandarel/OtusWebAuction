@@ -35,7 +35,7 @@
             {
                 Name = "Test",
                 Surname = "User",
-                Email = "TestUser@example.test",
+                Email = $"{emailPrefix ?? "test"}-{Guid.NewGuid():N}@example.test",
                 Password = "1234567"
             };
 

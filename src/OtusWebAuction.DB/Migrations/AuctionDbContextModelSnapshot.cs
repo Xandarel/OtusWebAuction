@@ -87,7 +87,7 @@ namespace OtusWebAuction.DB.Migrations
                     b.Property<decimal?>("BuyoutPrice")
                         .HasColumnType("numeric");
 
-                    b.Property<int>("CategoryId")
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedDate")
@@ -99,6 +99,9 @@ namespace OtusWebAuction.DB.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("EndAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("LastUpdatedDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -109,7 +112,6 @@ namespace OtusWebAuction.DB.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<Guid>("SellerId")
@@ -125,9 +127,44 @@ namespace OtusWebAuction.DB.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("EndAt")
+                        .HasDatabaseName("IX_Lots_EndAt_Active")
+                        .HasFilter("\"Status\" = 10 AND \"EndAt\" IS NOT NULL AND \"DeleteDate\" IS NULL");
+
                     b.HasIndex("SellerId");
 
                     b.ToTable("Lots", (string)null);
+                });
+
+            modelBuilder.Entity("OtusWebAuction.DB.Models.LotStateHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("FromStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("LotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ToStatus")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LotId");
+
+                    b.ToTable("LotStateHistories", (string)null);
                 });
 
             modelBuilder.Entity("OtusWebAuction.DB.Models.Role", b =>
@@ -237,9 +274,7 @@ namespace OtusWebAuction.DB.Migrations
                 {
                     b.HasOne("OtusWebAuction.DB.Models.Category", "Category")
                         .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CategoryId");
 
                     b.HasOne("OtusWebAuction.DB.Models.User", "User")
                         .WithMany()
@@ -250,6 +285,17 @@ namespace OtusWebAuction.DB.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OtusWebAuction.DB.Models.LotStateHistory", b =>
+                {
+                    b.HasOne("OtusWebAuction.DB.Models.Lot", "Lot")
+                        .WithMany("LotStateHistories")
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lot");
                 });
 
             modelBuilder.Entity("OtusWebAuction.DB.Models.User", b =>
@@ -271,6 +317,8 @@ namespace OtusWebAuction.DB.Migrations
             modelBuilder.Entity("OtusWebAuction.DB.Models.Lot", b =>
                 {
                     b.Navigation("Bets");
+
+                    b.Navigation("LotStateHistories");
                 });
 #pragma warning restore 612, 618
         }
