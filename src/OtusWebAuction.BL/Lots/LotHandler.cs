@@ -54,10 +54,9 @@ namespace OtusWebAuction.BL.Lots
             LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
             if (CanPublish(request))
             {
-                LotStatus? published = await stateMachine.ChangeLotState(lot.Id, LotStatus.Active, ct);
+                LotStatus? published = await stateMachine.Publish(lot.Id, ct);
                 if (published == LotStatus.Active)
                 {
-                    await lotRepository.ChangeLotStatus(lot.Id, published.Value, ct);
                     lot.Status = published.Value;
                 }
                 else
@@ -158,8 +157,8 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            LotStatus? newStatus = await stateMachine.ChangeLotState(id, LotStatus.Deleted, ct);
-            if (newStatus is null || newStatus == lot.Status)
+            LotStatus? newStatus = await stateMachine.Delete(id, ct);
+            if (newStatus != LotStatus.Deleted)
             {
                 logger.LogWarning("DeleteLot отклонён: лот {lotId} нельзя перевести в удалён", id);
                 return new LotResultDto
