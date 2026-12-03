@@ -1,7 +1,8 @@
 import { Link, Route, Routes } from 'react-router'
-import SingUp from './components/SignUp.tsx'
+import SignUp from './components/SignUp.tsx'
 import HomePage from './components/HomePage.tsx'
 import './App.css'
+import SignIn from "@/components/SignIn.tsx";
 
 function App() {
     return (
@@ -16,8 +17,8 @@ function App() {
             <main>
                 <Routes>
                     <Route path="/" element={<HomePage />} />
-                    <Route path="/signup" element={<SingUp />} />
-                    <Route path="/login" element={<p>Страница входа</p>} />
+                    <Route path="/signup" element={<SignUp />} />
+                    <Route path="/login" element={<SignIn/>} />
                 </Routes>
             </main>
         </>
