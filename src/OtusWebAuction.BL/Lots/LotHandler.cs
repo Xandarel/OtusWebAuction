@@ -28,8 +28,7 @@ namespace OtusWebAuction.BL.Lots
 
         public async Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct)
         {
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
-                ?? ValidateEndAt(request.EndAt);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep, request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("CreateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -99,8 +98,7 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep)
-                ?? ValidateEndAt(request.EndAt);
+            string? error = ValidatePrices(request.StartPrice, request.BuyoutPrice, request.MinStep, request.EndAt);
             if (error is not null)
             {
                 logger.LogWarning("UpdateLot отклонён: некорректные данные от пользователя {userId}: {error}", sellerId, error);
@@ -316,7 +314,7 @@ namespace OtusWebAuction.BL.Lots
             && request.MinStep is > 0
             && request.EndAt is not null;
 
-        private static string? ValidatePrices(decimal? startPrice, decimal? buyoutPrice, decimal? minStep)
+        private static string? ValidatePrices(decimal? startPrice, decimal? buyoutPrice, decimal? minStep, DateTime? endAt)
         {
             if (startPrice is not null && startPrice <= 0)
             {
@@ -333,21 +331,16 @@ namespace OtusWebAuction.BL.Lots
                 return "Цена выкупа должна быть больше нуля.";
             }
 
+            if (endAt is not null && endAt <= DateTime.UtcNow)
+            {
+                return "Дата окончания торгов должна быть в будущем.";
+            }
+
             if (startPrice is not null
                 && buyoutPrice is not null
                 && buyoutPrice < startPrice)
             {
                 return "Цена выкупа не может быть меньше стартовой цены.";
-            }
-
-            return null;
-        }
-
-        private static string? ValidateEndAt(DateTime? endAt)
-        {
-            if (endAt is not null && endAt <= DateTime.UtcNow)
-            {
-                return "Дата окончания торгов должна быть в будущем.";
             }
 
             return null;
