@@ -71,6 +71,63 @@ namespace OtusWebAuction.IntegrationTests
         }
 
         [Fact]
+        public async Task CreateLot_WithoutPricesAndEndAt_ReturnsDraft()
+        {
+            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
+
+            CreateLotRequest request = new CreateLotRequest
+            {
+                Name = "Черновик без цен",
+                Description = "Цены и дата будут позже"
+            };
+
+            HttpResponseMessage response = await Client.PostAsJsonAsync("/Lot/CreateLot", request, _jsonOptions);
+
+            string payload = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.Created, payload);
+
+            LotDto? lot = JsonSerializer.Deserialize<LotDto>(payload, _jsonOptions);
+
+            Assert.NotNull(lot);
+            Assert.Equal(LotStatus.Draft, lot.Status);
+            Assert.Null(lot.StartPrice);
+            Assert.Null(lot.BuyoutPrice);
+            Assert.Null(lot.MinStep);
+            Assert.Null(lot.EndAt);
+            Assert.Equal(authResponse.User.Id, lot.SellerId);
+        }
+
+        [Fact]
+        public async Task CreateLot_WithZeroPrices_ReturnsDraft()
+        {
+            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
+
+            CreateLotRequest request = new CreateLotRequest
+            {
+                Name = "Черновик с нулевыми ценами",
+                StartPrice = 0m,
+                BuyoutPrice = 0m,
+                MinStep = 0m
+            };
+
+            HttpResponseMessage response = await Client.PostAsJsonAsync("/Lot/CreateLot", request, _jsonOptions);
+
+            string payload = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.Created, payload);
+
+            LotDto? lot = JsonSerializer.Deserialize<LotDto>(payload, _jsonOptions);
+
+            Assert.NotNull(lot);
+            Assert.Equal(LotStatus.Draft, lot.Status);
+            Assert.Null(lot.StartPrice);
+            Assert.Null(lot.BuyoutPrice);
+            Assert.Null(lot.MinStep);
+            Assert.Null(lot.EndAt);
+        }
+
+        [Fact]
         public async Task CreateLot_WithoutBuyoutPrice_ReturnsDraft()
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
@@ -156,6 +213,70 @@ namespace OtusWebAuction.IntegrationTests
             HttpResponseMessage response = await Client.PatchAsJsonAsync($"/Lot/UpdateLot/{lot.Id}", updateRequest, _jsonOptions);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task UpdateLot_WithBets_RejectsStartPriceAndEndAtButAllowsName()
+        {
+            int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
+
+            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
+
+            CreateLotRequest createRequest = new()
+            {
+                Name = "Лот со ставкой",
+                CategoryId = categoryId,
+                StartPrice = 100m,
+                BuyoutPrice = 500m,
+                MinStep = 10m,
+                EndAt = DateTime.UtcNow.AddDays(7)
+            };
+
+            HttpResponseMessage created = await Client.PostAsJsonAsync("/Lot/CreateLot", createRequest, _jsonOptions);
+            string createdPayload = await created.Content.ReadAsStringAsync();
+            Assert.True(created.StatusCode == HttpStatusCode.Created, createdPayload);
+            LotDto? lot = JsonSerializer.Deserialize<LotDto>(createdPayload, _jsonOptions);
+            Assert.NotNull(lot);
+
+            await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
+            AuctionDbContext dbContext = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
+            User customer = await dbContext.Users.SingleAsync(x => x.Id == authResponse.User.Id);
+            Lot persisted = await dbContext.Lots.SingleAsync(x => x.Id == lot.Id);
+            dbContext.Bets.Add(new Bet
+            {
+                Id = 0,
+                LotId = persisted.Id,
+                Lot = persisted,
+                CustomerId = customer.Id,
+                Customer = customer,
+                CreatedDate = DateTime.UtcNow,
+                AmountRate = 110m
+            });
+            await dbContext.SaveChangesAsync();
+
+            HttpResponseMessage priceResponse = await Client.PatchAsJsonAsync(
+                $"/Lot/UpdateLot/{lot.Id}",
+                new UpdateLotRequest { StartPrice = 150m },
+                _jsonOptions);
+            Assert.Equal(HttpStatusCode.BadRequest, priceResponse.StatusCode);
+
+            HttpResponseMessage endResponse = await Client.PatchAsJsonAsync(
+                $"/Lot/UpdateLot/{lot.Id}",
+                new UpdateLotRequest { EndAt = DateTime.UtcNow.AddDays(10) },
+                _jsonOptions);
+            Assert.Equal(HttpStatusCode.BadRequest, endResponse.StatusCode);
+
+            HttpResponseMessage nameResponse = await Client.PatchAsJsonAsync(
+                $"/Lot/UpdateLot/{lot.Id}",
+                new UpdateLotRequest { Name = "Новое имя" },
+                _jsonOptions);
+            string namePayload = await nameResponse.Content.ReadAsStringAsync();
+            Assert.True(nameResponse.StatusCode == HttpStatusCode.OK, namePayload);
+            LotDto? renamed = JsonSerializer.Deserialize<LotDto>(namePayload, _jsonOptions);
+            Assert.NotNull(renamed);
+            Assert.Equal("Новое имя", renamed.Name);
+            Assert.Equal(100m, renamed.StartPrice);
         }
 
         [Fact]

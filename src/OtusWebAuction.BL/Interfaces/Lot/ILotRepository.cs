@@ -15,6 +15,7 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         Task<LotDto?> ApproveModerate(long id, CancellationToken ct);
         Task<LotDto?> RejectLotAsync(long id, CancellationToken ct);
         Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct);
+        Task<bool> HasBetsAsync(long lotId, CancellationToken ct);
         Task<LotStatus?> GetLotStatusById(long lotId, CancellationToken ct);
         Task ChangeLotStatus(long lotId, LotStatus newStatus, CancellationToken ct);
 

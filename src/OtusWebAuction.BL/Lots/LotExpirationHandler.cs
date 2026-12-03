@@ -16,19 +16,9 @@ namespace OtusWebAuction.BL.Lots
             {
                 try
                 {
-                    LotStatus? next = await stateMachine.ChangeLotState(lotId, LotStatus.Finished, ct);
+                    LotStatus? next = await stateMachine.Finish(lotId, ct);
                     if (next != LotStatus.Finished)
                     {
-                        continue;
-                    }
-
-                    int updated = await lotRepository.ChangeLotStatusFrom(lotId, LotStatus.Active, LotStatus.Finished, ct);
-                    if (updated == 0)
-                    {
-                        logger.LogInformation(
-                            "Лот {lotId} не переведён в {status}: статус уже изменился",
-                            lotId,
-                            LotStatus.Finished);
                         continue;
                     }
 
