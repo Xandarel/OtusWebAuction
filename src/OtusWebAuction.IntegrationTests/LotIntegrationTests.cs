@@ -36,8 +36,6 @@ namespace OtusWebAuction.IntegrationTests
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
             AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
-            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
-
             CreateLotRequest request = new CreateLotRequest
             {
                 Name = "Золотые часы 19 век",
@@ -76,8 +74,6 @@ namespace OtusWebAuction.IntegrationTests
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
             AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
-            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
-
             CreateLotRequest request = new CreateLotRequest
             {
                 Name = "Черновик без выкупа",
@@ -106,8 +102,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
-            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
+            await AuthTestHelper.RegisterUserAsync(Client);
 
             CreateLotRequest request = new CreateLotRequest
             {
@@ -129,8 +124,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
-            AuthTestHelper.SetBearerToken(Client, authResponse.AccessToken);
+            await AuthTestHelper.RegisterUserAsync(Client);
 
             CreateLotRequest createRequest = new CreateLotRequest
             {

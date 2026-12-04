@@ -1,9 +1,9 @@
 ﻿namespace OtusWebAuction.IntegrationTests
 {
-    using System.Net.Http.Headers;
     using System.Net.Http.Json;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Microsoft.AspNetCore.Mvc.Testing;
     using OtusWebAuction.BL.Users.Register;
 
     public static class AuthTestHelper
@@ -42,16 +42,14 @@
             return request;
         }
 
-        public static void SetBearerToken(HttpClient client, string accessToken)
-        {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        }
-
         public static async Task<HttpClient> CreateAuthenticatedClientAsync(AuctionWebApplicationFactory factory)
         {
-            HttpClient client = factory.CreateClient();
-            AuthResponse authResponse = await RegisterUserAsync(client);
-            SetBearerToken(client, authResponse.AccessToken);
+            HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = true,
+            });
+            client.DefaultRequestHeaders.Add("X-Requested-With", "fetch");
+            await RegisterUserAsync(client);
             return client;
         }
     }
