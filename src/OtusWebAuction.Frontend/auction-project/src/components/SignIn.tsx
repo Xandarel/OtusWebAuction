@@ -1,4 +1,4 @@
-import {type SubmitEvent, useState} from 'react';
+import {type ChangeEvent, type SubmitEvent, useState} from 'react';
 import { Button } from "@/components/ui/button"
 import {
     Field,
@@ -7,7 +7,8 @@ import {
     FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { apiUrl } from '../api.ts';
+import { apiFetch } from '../api.ts';
+import {isEmail} from "@/components/validation.ts";
 
 interface SignInState {
     email: string;
@@ -26,13 +27,36 @@ function SignIn() {
         passwordError: null,
     });
 
+    function handleChange(event: ChangeEvent<HTMLInputElement>) {
+        const { name, value } = event.target;
+        switch (name) {
+            case 'email':
+                setState(prev => ({
+                    ...prev,
+                    email: value,
+                    emailError: value.trim() !== '' && !isEmail(value)
+                        ? 'Введите корректный адрес электронной почты'
+                        : null,
+                }));
+                break;
+            case 'password':
+                setState(prev => ({
+                    ...prev,
+                    password: value,
+                    passwordError: value !== '' && value.length < 8
+                        ? 'Пароль должен быть не короче 8 символов'
+                        : null,
+                }));
+                break;
+        }
+    }
+
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void>
     {
         event.preventDefault();
         try {
-            const response = await fetch(apiUrl('/User/Login'), {
+            const response = await apiFetch('/User/Login', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     email: state.email,
                     password: state.password,
@@ -42,13 +66,10 @@ function SignIn() {
                 const message: unknown = await response.json().catch(() => null);
                 setState(prev => ({
                     ...prev,
-                    error: typeof message === 'string' ? message : 'Не удалось зарегистрироваться',
+                    error: typeof message === 'string' ? message : 'Не удалось Войти',
                 }));
                 return;
             }
-            const data: { accessToken: string } = await response.json();
-            localStorage.setItem('accessToken', data.accessToken);
-            console.log(data.accessToken)
             setState(prev => ({ ...prev, error: null }));
         } catch {
             setState(prev => ({ ...prev, error: 'Сервер недоступен' }));
@@ -67,6 +88,7 @@ function SignIn() {
                         name="email"
                         id="email"
                         placeholder="john@example.com"
+                        onChange={handleChange}
                         value={state.email}
                         aria-invalid={state.emailError !== null}
                         aria-describedby={state.emailError !== null ? 'email-error' : undefined}
@@ -81,6 +103,7 @@ function SignIn() {
                         type="password"
                         name="password"
                         id="password"
+                        onChange={handleChange}
                         value={state.password}
                         aria-invalid={state.passwordError !== null}
                         aria-describedby={state.passwordError !== null ? 'password-error' : undefined}
@@ -93,7 +116,7 @@ function SignIn() {
                 <Button type="button" variant="outline">
                     Отмена
                 </Button>
-                <Button type="submit">Регистрация</Button>
+                <Button type="submit">Войти</Button>
             </Field>
         </form>
     </>

@@ -7,7 +7,7 @@ import {
     FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { apiUrl } from '../api.ts';
+import {apiFetch} from '../api.ts';
 import { isEmail } from './validation.ts';
 
 interface SignUpState {
@@ -75,9 +75,8 @@ function SignUp() {
         }
 
         try {
-            const response = await fetch(apiUrl('/User/RegisterUser'), {
+            const response = await apiFetch('/User/RegisterUser', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     name: state.name,
                     surname: state.surname,
@@ -93,8 +92,6 @@ function SignUp() {
                 }));
                 return;
             }
-            const data: { accessToken: string } = await response.json();
-            localStorage.setItem('accessToken', data.accessToken);
             setState(prev => ({ ...prev, error: null }));
         } catch {
             setState(prev => ({ ...prev, error: 'Сервер недоступен' }));

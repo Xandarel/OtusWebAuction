@@ -1,5 +1,6 @@
-namespace OtusWebAuction.IntegrationTests.Infrastructure
+﻿namespace OtusWebAuction.IntegrationTests.Infrastructure
 {
+    using Microsoft.AspNetCore.Mvc.Testing;
     using Npgsql;
 
     [Collection(PostgresCollection.Name)]
@@ -32,7 +33,11 @@ namespace OtusWebAuction.IntegrationTests.Infrastructure
             {
                 ConnectionString = _testDatabase.ConnectionString
             };
-            Client = Factory.CreateClient();
+            Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = true,
+            });
+            Client.DefaultRequestHeaders.Add("X-Requested-With", "fetch");
         }
 
         public async Task DisposeAsync()

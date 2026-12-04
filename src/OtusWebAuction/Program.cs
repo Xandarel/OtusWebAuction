@@ -203,27 +203,10 @@ namespace OtusWebAuction
             app.UseSwaggerUI(options =>
             {
                 options.SwaggerEndpoint("/swagger/v1/swagger.json", "Order Service v1");
-                options.UseResponseInterceptor("""
-                    function (response) {
-                        try {
-                            var url = response.url || "";
-                            var isAuth = url.indexOf("Login") >= 0 || url.indexOf("RegisterUser") >= 0;
-                            var raw = typeof response.text === "string" ? response.text : response.data;
-                            if (response.ok && isAuth && typeof raw === "string") {
-                                var payload = JSON.parse(raw);
-                                var token = payload.accessToken || payload.AccessToken;
-                                if (token && window.ui) {
-                                    window.ui.authActions.authorize({
-                                        Bearer: {
-                                            name: "Bearer",
-                                            schema: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
-                                            value: token
-                                        }
-                                    });
-                                }
-                            }
-                        } catch (e) {}
-                        return response;
+                options.UseRequestInterceptor("""
+                    function (request) {
+                        request.headers["X-Requested-With"] = "fetch";
+                        return request;
                     }
                     """);
             });
