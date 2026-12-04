@@ -50,6 +50,7 @@ namespace OtusWebAuction
                     {
                         policy.WithOrigins(allowedOrigins)
                             .AllowAnyHeader()
+                            .AllowCredentials()
                             .AllowAnyMethod();
                     });
                 });
@@ -121,6 +122,16 @@ namespace OtusWebAuction
                                     .CreateLogger("JwtBearer");
                                 logger.LogWarning(context.Exception, "JWT отклонён для {Path}", context.Request.Path);
                                 return Task.CompletedTask;
+                            },
+                            OnMessageReceived = context =>
+                            {
+                                // JWT может быть передан в заголовке Authorization или в куках
+                                if (context.Request.Cookies.TryGetValue("access_token", out string? token))
+                                {
+                                    context.Token = token;
+                                }
+
+                                return Task.CompletedTask;
                             }
                         };
                     });
@@ -183,7 +194,7 @@ namespace OtusWebAuction
             // До аутентификации: preflight OPTIONS не несёт JWT, и его должен
             // коротко замкнуть CORS, а не JwtBearer.
             app.UseCors(CorsSettings.PolicyName);
-
+            app.UseMiddleware<CsrfCookieMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
 

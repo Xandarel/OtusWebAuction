@@ -11,6 +11,11 @@ namespace OtusWebAuction.BL.Users
 {
     public sealed class UserHandler(IUserRepository userRepository, IPasswordHasher passwordHasher, ILogger<UserHandler> logger) : IUserHandler
     {
+        public async Task<UserDto?> GetByIdAsync(Guid userId, CancellationToken ct)
+        {
+            return await userRepository.GetByIdAsync(userId, ct);
+        }
+
         public async Task<AuthUserDto> LoginUser(LoginUserRequest request, CancellationToken ct)
         {
             LoginUserDto? user = await userRepository.GetUserByEmail(request.Email, ct);
