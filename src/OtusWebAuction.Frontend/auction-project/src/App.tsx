@@ -2,7 +2,7 @@ import { Link, Route, Routes } from 'react-router'
 import SignUp from './components/SignUp.tsx'
 import HomePage from './components/HomePage.tsx'
 import './App.css'
-import SignIn from "@/components/SignIn.tsx";
+import SignIn from './components/SignIn.tsx'
 
 function App() {
     return (

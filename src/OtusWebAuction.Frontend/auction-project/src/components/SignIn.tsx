@@ -1,14 +1,8 @@
 import {type ChangeEvent, type SubmitEvent, useState} from 'react';
-import { Button } from "@/components/ui/button"
-import {
-    Field,
-    FieldError,
-    FieldGroup,
-    FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { apiFetch } from '../api.ts';
-import {isEmail} from "@/components/validation.ts";
+import {isEmail} from './validation.ts';
+import Form from 'react-bootstrap/Form';
+import Button from 'react-bootstrap/Button';
 
 interface SignInState {
     email: string;
@@ -76,50 +70,41 @@ function SignIn() {
         }
     }
 
-    return <>
-        <form className="w-full max-w-sm" onSubmit={handleSubmit}>
-            <FieldGroup>
-                <Field>
-                    <FieldLabel htmlFor="form-email">
-                        Email<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        type="email"
-                        name="email"
-                        id="email"
-                        placeholder="john@example.com"
-                        onChange={handleChange}
-                        value={state.email}
-                        aria-invalid={state.emailError !== null}
-                        aria-describedby={state.emailError !== null ? 'email-error' : undefined}
-                    />
-                    <FieldError id="email-error">{state.emailError}</FieldError>
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="password">
-                        Пароль<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        type="password"
-                        name="password"
-                        id="password"
-                        onChange={handleChange}
-                        value={state.password}
-                        aria-invalid={state.passwordError !== null}
-                        aria-describedby={state.passwordError !== null ? 'password-error' : undefined}
-                        required
-                    />
-                    <FieldError id="password-error">{state.passwordError}</FieldError>
-                </Field>
-            </FieldGroup>
-            <Field orientation="horizontal">
-                <Button type="button" variant="outline">
-                    Отмена
-                </Button>
-                <Button type="submit">Войти</Button>
-            </Field>
-        </form>
-    </>
+    return (
+        <Form noValidate onSubmit={handleSubmit}>
+            <Form.Group className="mb-3" controlId="form-email">
+                <Form.Label>Email</Form.Label>
+                <Form.Control
+                    type="email"
+                    name="email"
+                    placeholder="john@example.com"
+                    onChange={handleChange}
+                    value={state.email}
+                    isInvalid={state.emailError !== null}
+                />
+                <Form.Control.Feedback type="invalid">
+                    {state.emailError}
+                </Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="password">
+                <Form.Label>Пароль</Form.Label>
+                <Form.Control
+                    type="password"
+                    name="password"
+                    onChange={handleChange}
+                    value={state.password}
+                    isInvalid={state.passwordError !== null}
+                    required
+                />
+                <Form.Control.Feedback type="invalid">
+                    {state.passwordError}
+                </Form.Control.Feedback>
+            </Form.Group>
+            {state.error !== null && <p>{state.error}</p>}
+            <Button variant="outline-secondary" type="button">Отмена</Button>{' '}
+            <Button variant="primary" type="submit">Войти</Button>
+        </Form>
+    )
 }
 
 export default SignIn;

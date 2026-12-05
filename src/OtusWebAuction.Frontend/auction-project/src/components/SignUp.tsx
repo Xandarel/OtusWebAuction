@@ -1,14 +1,8 @@
 import {type ChangeEvent, type SubmitEvent, useState} from 'react';
-import { Button } from "@/components/ui/button"
-import {
-    Field,
-    FieldError,
-    FieldGroup,
-    FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import {apiFetch} from '../api.ts';
 import { isEmail } from './validation.ts';
+import Form from 'react-bootstrap/Form';
+import Button from 'react-bootstrap/Button';
 
 interface SignUpState {
     name: string;
@@ -99,76 +93,58 @@ function SignUp() {
     }
 
     return <>
-        <form className="w-full max-w-sm" onSubmit={handleSubmit}>
-            <FieldGroup>
-                <Field>
-                    <FieldLabel htmlFor="name">
-                        Имя<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        id="name"
-                        name="name"
-                        type="text"
-                        placeholder="Иван"
-                        value={state.name}
-                        onChange={handleChange}
-                        required
-                    />
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="surname">
-                        Фамилия<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        id="surname"
-                        name="surname"
-                        type="text"
-                        placeholder="Иванов"
-                        value={state.surname}
-                        onChange={handleChange}
-                        required
-                    />
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="form-email">
-                        Email<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        type="email"
-                        name="email"
-                        id="email"
-                        placeholder="john@example.com"
-                        value={state.email}
-                        onChange={handleChange}
-                        aria-invalid={state.emailError !== null}
-                        aria-describedby={state.emailError !== null ? 'email-error' : undefined}
-                    />
-                    <FieldError id="email-error">{state.emailError}</FieldError>
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="password">
-                        Пароль<span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                        type="password"
-                        name="password"
-                        id="password"
-                        value={state.password}
-                        onChange={handleChange}
-                        aria-invalid={state.passwordError !== null}
-                        aria-describedby={state.passwordError !== null ? 'password-error' : undefined}
-                        required
-                    />
-                    <FieldError id="password-error">{state.passwordError}</FieldError>
-                </Field>
-            </FieldGroup>
-            <Field orientation="horizontal">
-                <Button type="button" variant="outline">
-                    Отмена
-                </Button>
-                <Button type="submit">Регистрация</Button>
-            </Field>
-        </form>
+        <Form noValidate onSubmit={handleSubmit}>
+            <Form.Group className="mb-3" controlId="name">
+                <Form.Label>Name</Form.Label>
+                <Form.Control required name="name" type="text" value={state.name} onChange={handleChange} />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="surname">
+                <Form.Label>Surname</Form.Label>
+                <Form.Control
+                    required
+                    name="surname"
+                    type="text"
+                    id="surname"
+                    value={state.surname}
+                    onChange={handleChange} />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="formBasicEmail">
+                <Form.Label>Email address</Form.Label>
+                <Form.Control
+                    required
+                    type="email"
+                    name="email"
+                    value={state.email}
+                    onChange={handleChange}
+                    isInvalid={state.emailError !== null}
+                    placeholder="Enter email" />
+                <Form.Text className="text-muted">
+                    We'll never share your email with anyone else.
+                </Form.Text>
+                <Form.Control.Feedback type="invalid">
+                    {state.emailError}
+                </Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="formBasicPassword">
+                <Form.Label>Password</Form.Label>
+                <Form.Control
+                    required
+                    name="password"
+                    type="password"
+                    value={state.password}
+                    onChange={handleChange}
+                    isInvalid={state.passwordError !== null}
+                    placeholder="Password" />
+                <Form.Control.Feedback type="invalid">
+                    {state.passwordError}
+                </Form.Control.Feedback>
+            </Form.Group>
+            <Button variant="primary" type="submit">
+                Submit
+            </Button>
+        </Form>
+
+
     </>
 }
 
