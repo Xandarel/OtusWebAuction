@@ -34,6 +34,7 @@ namespace OtusWebAuction.DB.Repositories
             Lot lot = LotMapper.ToLot(request);
             lot.SellerId = sellerId;
             lot.Status = initialStatus;
+            lot.ModerationStatus = ModerationStatus.Approved;
             lot.CreatedDate = now;
             lot.LastUpdatedDate = now;
             await dbContext.Lots.AddAsync(lot, ct);

@@ -5,9 +5,9 @@ import {Pagination} from "react-bootstrap";
 
 interface  LotShowcaseDto {
     id: number
-    lotName: string,
+    name: string,
     sellerName: string,
-    currentBet: number,
+    currentBet: number | null,
     description: string,
 }
 
@@ -26,7 +26,7 @@ function  Showcase()
 {
     const [page, setPageState] =useState<LotsShowcaseState>({
         page: 1,
-        pageSize: 1,
+        pageSize: 10,
         error: null,
     })
     const [items, setItems] = useState<LotShowCaseResponce>(
@@ -40,9 +40,9 @@ function  Showcase()
     // Хук useEffect с пустым массивом зависимостей
     // Это гарантирует, что запрос выполнится только один раз — при первом монтировании
     useEffect(() => {
-        const controller = new AbortController();
         const pageNumber = page.page;
         const pageSize = page.pageSize;
+
         async function fetchData() {
             try {
                 setLoading(true);
@@ -50,27 +50,21 @@ function  Showcase()
                     page: String(pageNumber),
                     pageSize: String(pageSize),
                 });
-                const response = await apiFetch(`/Lot/GetLotsShowcase?${query}`, {
-                    signal: controller.signal,
-                });
+
+                const response = await apiFetch(`/Lot/GetLotsShowcase?${query}`);
                 if (response.ok) {
                     const data: LotShowCaseResponce = await response.json();
                     setItems(data);
                 }
             } catch (error) {
-                if (error instanceof DOMException && error.name === 'AbortError') {
-                    return;
-                }
                 const message = error instanceof Error ? error.message : 'Сервер недоступен';
                 setPageState(prev => ({ ...prev, error: message }));
             } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
+                setLoading(false);
             }
         }
         void fetchData();
-        return () => controller.abort();
+
     }, [page.page, page.pageSize]);
 
     return (
@@ -84,12 +78,12 @@ function  Showcase()
                     {items.lots.map(lot => (
                         <Card key={lot.id} style={{width: '18rem'}} className="text-start">
                             <Card.Body>
-                                <Card.Title>{lot.lotName}</Card.Title>
+                                <Card.Title>{lot.name}</Card.Title>
                                 <Card.Subtitle className="mb-2 text-muted">
                                     {lot.sellerName}
                                 </Card.Subtitle>
                                 <Card.Text>{lot.description}</Card.Text>
-                                <Card.Text>Текущая ставка: {lot.currentBet}</Card.Text>
+                                <Card.Text>Текущая ставка: {lot.currentBet ?? 0}</Card.Text>
                             </Card.Body>
                         </Card>
                     ))}
