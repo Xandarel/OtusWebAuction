@@ -2,7 +2,7 @@
 
 namespace OtusWebAuction.BL.Lots.Dto
 {
-    public class LotDto
+    public sealed class LotDto
     {
         /// <summary>Уникальный идентификатор</summary>
         public required long Id { get; init; }

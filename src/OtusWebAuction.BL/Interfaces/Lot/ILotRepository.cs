@@ -24,5 +24,6 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         /// </summary>
         Task<int> ChangeLotStatusFrom(long lotId, LotStatus requiredStatus, LotStatus newStatus, CancellationToken ct);
         Task<IEnumerable<long>> GetLotIdsByStatus(LotStatus status, DateTime date, CancellationToken ct);
+        Task<LotShowCaseResponce> GetLotsShowcaseAsync(int page, int pageSize, CancellationToken ct);
     }
 }
