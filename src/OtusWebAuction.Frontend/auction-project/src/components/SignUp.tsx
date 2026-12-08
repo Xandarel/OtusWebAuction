@@ -3,6 +3,8 @@ import {apiFetch} from '../api.ts';
 import { isEmail } from './validation.ts';
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
+import {useNavigate} from 'react-router';
+import {useProfile, type ProfileData} from './ProfileProvider.tsx';
 
 interface SignUpState {
     name: string;
@@ -15,6 +17,8 @@ interface SignUpState {
 }
 
 function SignUp() {
+    const { setUser } = useProfile();
+    const navigate = useNavigate();
     const [state, setState] = useState<SignUpState>({
         name: '',
         surname: '',
@@ -86,7 +90,9 @@ function SignUp() {
                 }));
                 return;
             }
-            setState(prev => ({ ...prev, error: null }));
+            const body: { user: ProfileData } = await response.json();
+            setUser(body.user);
+            navigate('/');
         } catch {
             setState(prev => ({ ...prev, error: 'Сервер недоступен' }));
         }
