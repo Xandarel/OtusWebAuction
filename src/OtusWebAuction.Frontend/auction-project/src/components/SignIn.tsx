@@ -11,7 +11,6 @@ interface SignInState {
     password: string;
     error: string | null;
     emailError: string | null;
-    passwordError: string | null;
 }
 
 function SignIn() {
@@ -21,8 +20,7 @@ function SignIn() {
         email: '',
         password: '',
         error: null,
-        emailError: null,
-        passwordError: null,
+        emailError: null
     });
 
     function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -40,10 +38,7 @@ function SignIn() {
             case 'password':
                 setState(prev => ({
                     ...prev,
-                    password: value,
-                    passwordError: value !== '' && value.length < 8
-                        ? 'Пароль должен быть не короче 8 символов'
-                        : null,
+                    password: value
                 }));
                 break;
         }
@@ -99,12 +94,8 @@ function SignIn() {
                     name="password"
                     onChange={handleChange}
                     value={state.password}
-                    isInvalid={state.passwordError !== null}
                     required
                 />
-                <Form.Control.Feedback type="invalid">
-                    {state.passwordError}
-                </Form.Control.Feedback>
             </Form.Group>
             {state.error !== null && <p>{state.error}</p>}
             <Button variant="outline-secondary" type="button">Отмена</Button>{' '}
