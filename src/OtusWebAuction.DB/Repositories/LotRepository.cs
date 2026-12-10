@@ -126,6 +126,9 @@ namespace OtusWebAuction.DB.Repositories
 
         public async Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) =>
             await dbContext.Categories.AnyAsync(x => x.Id == categoryId && x.IsActive == true, ct);
+
+        public Task<bool> HasBetsAsync(long lotId, CancellationToken ct) =>
+            dbContext.Bets.AnyAsync(b => b.LotId == lotId, ct);
         public Task<LotStatus?> GetLotStatusById(long lotId, CancellationToken ct)
         {
             return dbContext.Lots
