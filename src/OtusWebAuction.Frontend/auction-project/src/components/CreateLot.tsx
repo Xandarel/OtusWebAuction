@@ -2,6 +2,9 @@ import {type ChangeEvent, type SubmitEvent, useEffect, useState} from "react";
 import Form from "react-bootstrap/Form";
 import Button from "react-bootstrap/esm/Button";
 import {apiFetch} from "../api.ts";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import decimalRegex from "./validation.ts"
 
 interface LotProps {
     name: string | null;
@@ -60,7 +63,13 @@ function CreateLot(){
     }
 
     function handleChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
-        const { name, value } = event.target;
+        const  name = event.target.name;
+        let value = event.target.value;
+        const char = value[value.length - 1]; // последний введённый символ
+
+        if (char && !isValidChar(char)) {
+            value = value.slice(0, -1);
+        }
 
         if (name === 'categoryId') {
             const selected = categories.find(category => String(category.id) === value);
@@ -71,8 +80,48 @@ function CreateLot(){
             }));
             return;
         }
+        else if (name === 'endAt') {
+            setRequest(prev => ({
+                ...prev,
+                endAt: value === '' ? null : new Date(value),
+            }));
+            return;
+        }
+        else if (name === 'startPrice')
+        {
+            setRequest(prev => ({
+                ...prev,
+                [name]: value === '' ? null : Number(value),
+            }));
+            setRequest(prev => ({
+                ...prev,
+                ['buyoutPrice']: value === '' ? null : Number(value),
+            }));
+            return;
+        }
+        else if (name === 'buyoutPrice' || name === 'minStep') {
+            setRequest(prev => ({
+                ...prev,
+                [name]: value === '' ? null : Number(value),
+            }));
+            return;
+        }
+        else {
+            setRequest(prev => ({ ...prev, [name]: value }));
+        }
+    }
 
-        setRequest(prev => ({ ...prev, [name]: value }));
+    function toDateTimeLocalValue(date: Date | null): string {
+        if (date === null) {
+            return '';
+        }
+
+        const pad = (part: number) => String(part).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function isValidChar(char: string): boolean {
+        return decimalRegex.test(char);
     }
 
     return (
@@ -80,18 +129,20 @@ function CreateLot(){
             <h1>Create Lot</h1>
             <Form noValidate onSubmit={handleSubmit}>
                 <Form.Group className="mb-3" controlId="form-name">
-                    <Form.Label>Email</Form.Label>
+                    <Form.Label>Название</Form.Label>
                     <Form.Control
-                        type="name"
+                        type="text"
                         name="name"
                         onChange={handleChange}
                         value={request.name ?? ''}
                     />
                 </Form.Group>
                 <Form.Group className="mb-3" controlId="form-description">
-                    <Form.Label>Email</Form.Label>
+                    <Form.Label>Описание лота</Form.Label>
                     <Form.Control
-                        type="description"
+                        as="textarea"
+                        rows={3}
+                        type="text"
                         name="description"
                         onChange={handleChange}
                         value={request.description ?? ''}
@@ -113,8 +164,62 @@ function CreateLot(){
                     </Form.Select>
                     {categoriesError !== null && <Form.Text className="text-danger">{categoriesError}</Form.Text>}
                 </Form.Group>
-                <Button variant="outline-secondary" type="button">Сохранить черновик</Button>{' '}
-                <Button variant="primary" type="submit">Сохранить и опубликовать</Button>
+                <Form.Group className="mb-3" controlId="form-name">
+                    <Form.Label>Стартовая цена</Form.Label>
+                    <Form.Control
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        name="startPrice"
+                        onChange={handleChange}
+                        value={request.startPrice ?? ''}
+                    />
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="form-name">
+                    <Form.Label>Цена выкупа лота</Form.Label>
+                    <Form.Control
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        name="buyoutPrice"
+                        onChange={handleChange}
+                        value={request.buyoutPrice ?? ''}
+                    />
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="form-name">
+                    <Form.Label>Минимальный шаг ставки</Form.Label>
+                    <Form.Control
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        name="minStep"
+                        onChange={handleChange}
+                        value={request.minStep ?? ''}
+                    />
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="form-end-at">
+                    <Form.Label>Окончание торгов</Form.Label>
+                    <DatePicker
+                        selected={request.endAt}
+                        onChange={(date: Date | null) =>
+                            setRequest(prev => ({ ...prev, endAt: date }))
+                        }
+                        showTimeSelect
+                        timeFormat="HH:mm"
+                        timeIntervals={15}
+                        dateFormat="dd.MM.yyyy HH:mm"
+                        minDate={new Date()}
+                        placeholderText="Выберите дату и время"
+                        className="form-control"
+                        wrapperClassName="d-block w-100"
+                    />
+                </Form.Group>
+                <Button variant="outline-secondary" name="draft" type="submit">
+                    Сохранить черновик
+                </Button>{' '}
+                <Button variant="primary" type="submit" name="publish">
+                    Сохранить и опубликовать
+                </Button>
             </Form>
         </>
     )
