@@ -65,7 +65,7 @@ namespace OtusWebAuction.IntegrationTests
             Assert.NotNull(lot.EndAt);
             Assert.Equal(request.EndAt!.Value, lot.EndAt.Value, TimeSpan.FromSeconds(1));
             Assert.Equal(LotStatus.Active, lot.Status);
-            Assert.Null(lot.ModerationStatus);
+            Assert.Equal(ModerationStatus.Approved, lot.ModerationStatus);
         }
 
         [Fact]
