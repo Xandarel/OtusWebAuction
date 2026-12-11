@@ -4,12 +4,7 @@ import Showcase from './Showcase.tsx'
 class HomePage extends Component
 {
     render() {
-        return <>
-            <section>
-                <h1>Аукцион</h1>
-                <Showcase />
-            </section>
-        </>
+        return <Showcase />
     }
 }
 

@@ -22,6 +22,15 @@ interface LotShowCaseResponce{
     totalCount: number,
 }
 
+const betFormat = new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+});
+
+function formatBet(value: number | null): string {
+    return `${betFormat.format(value ?? 0)}\u00a0₽`;
+}
+
 function  Showcase()
 {
     const [page, setPageState] =useState<LotsShowcaseState>({
@@ -68,40 +77,37 @@ function  Showcase()
     }, [page.page, page.pageSize]);
 
     return (
-        <>
-            <section>
-                {loading && <p>Загрузка...</p>}
-                {page.error !== null && <p>{page.error}</p>}
-                {!loading && page.error === null && items.totalCount === 0 && <p>Лотов нет</p>}
+        <section>
+            {loading && <p className="lot-status">Загрузка...</p>}
+            {page.error !== null && <p className="lot-status">{page.error}</p>}
+            {!loading && page.error === null && items.totalCount === 0 && <p className="lot-status">Лотов нет</p>}
 
-                <div className="d-flex flex-wrap justify-content-center gap-3">
-                    {items.lots.map(lot => (
-                        <Card key={lot.id} style={{width: '18rem'}} className="text-start">
-                            <Card.Body>
-                                <Card.Title>{lot.name}</Card.Title>
-                                <Card.Subtitle className="mb-2 text-muted">
-                                    {lot.sellerName}
-                                </Card.Subtitle>
-                                <Card.Text>{lot.description}</Card.Text>
-                                <Card.Text>Текущая ставка: {lot.currentBet ?? 0}</Card.Text>
-                            </Card.Body>
-                        </Card>
-                    ))}
-                </div>
+            <div className="lot-grid">
+                {items.lots.map(lot => (
+                    <Card key={lot.id} className="lot-card">
+                        <div className="lot-media" aria-hidden="true" />
+                        <Card.Body>
+                            <div className="lot-bid">{formatBet(lot.currentBet)}</div>
+                            <Card.Title>{lot.name}</Card.Title>
+                            <div className="lot-seller">{lot.sellerName}</div>
+                            <Card.Text className="lot-desc">{lot.description}</Card.Text>
+                        </Card.Body>
+                    </Card>
+                ))}
+            </div>
 
-                <Pagination className="justify-content-center mt-3">
-                    <Pagination.Prev
-                        disabled={page.page <= 1 || loading}
-                        onClick={() => setPageState(prev => ({ ...prev, pageNumber: page.page - 1}))}
-                    />
-                    <Pagination.Item active>{page.page}</Pagination.Item>
-                    <Pagination.Next
-                        disabled={loading ||  page.page * page.pageSize >= items.totalCount}
-                        onClick={() => setPageState(prev => ({ ...prev, pageNumber: page.page + 1}))}
-                    />
-                </Pagination>
-            </section>
-        </>
+            <Pagination className="lot-pages">
+                <Pagination.Prev
+                    disabled={page.page <= 1 || loading}
+                    onClick={() => setPageState(prev => ({ ...prev, page: page.page - 1}))}
+                />
+                <Pagination.Item active>{page.page}</Pagination.Item>
+                <Pagination.Next
+                    disabled={loading ||  page.page * page.pageSize >= items.totalCount}
+                    onClick={() => setPageState(prev => ({ ...prev, page: page.page + 1}))}
+                />
+            </Pagination>
+        </section>
     );
 }
 

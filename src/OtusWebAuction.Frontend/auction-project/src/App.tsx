@@ -42,7 +42,7 @@ function App() {
     }
     return (
         <>
-            <Navbar expand="lg" className="bg-body-tertiary text-start">
+            <Navbar expand="lg" className="catalog-nav">
                 <Container>
                     <Navbar.Brand as={NavLink} to="/">Аукцион</Navbar.Brand>
                     <Navbar.Toggle aria-controls="main-navbar" />
@@ -53,13 +53,15 @@ function App() {
                     </Navbar.Collapse>
                 </Container>
             </Navbar>
-            <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/Signup" element={<SignUp />} />
-                <Route path="/Login" element={<SignIn />} />
-                <Route path="/Profile" element={<ProfileContext />} />
-                <Route path="/CreateLot" element={<CreateLot />} />
-            </Routes>
+            <main className="catalog-page">
+                <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/Signup" element={<SignUp />} />
+                    <Route path="/Login" element={<SignIn />} />
+                    <Route path="/Profile" element={<ProfileContext />} />
+                    <Route path="/CreateLot" element={<CreateLot />} />
+                </Routes>
+            </main>
         </>
     )
 }
