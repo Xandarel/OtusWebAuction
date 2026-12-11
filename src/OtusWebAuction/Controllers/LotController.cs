@@ -36,6 +36,15 @@ namespace OtusWebAuction.Controllers
             };
         }
 
+        [AllowAnonymous]
+        [HttpGet("GetLotsShowcase")]
+        public async Task<ActionResult<LotShowCaseResponce>> GetLotsShowcase(int page, int pageSize, CancellationToken ct)
+        {
+            LotShowCaseResponce result = await lotHandler.GetLotsShowcase(page, pageSize, ct);
+
+            return Ok(result);
+        }
+
         /// <summary>
         /// Обновить данные лота
         /// </summary>

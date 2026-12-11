@@ -34,6 +34,7 @@ namespace OtusWebAuction.DB.Repositories
             Lot lot = LotMapper.ToLot(request);
             lot.SellerId = sellerId;
             lot.Status = initialStatus;
+            lot.ModerationStatus = ModerationStatus.Approved;
             lot.CreatedDate = now;
             lot.LastUpdatedDate = now;
             await dbContext.Lots.AddAsync(lot, ct);
@@ -162,6 +163,40 @@ namespace OtusWebAuction.DB.Repositories
                 .Where(x => x.Status == status && x.EndAt < date)
                 .Select(x => x.Id)
                 .ToListAsync(ct);
+        }
+
+        public async Task<LotShowCaseResponce> GetLotsShowcaseAsync(int page, int pageSize, CancellationToken ct)
+        {
+            try
+            {
+                IQueryable<Lot> query = dbContext.Lots
+                .AsNoTracking()
+                .Where(x => x.Status == LotStatus.Active && x.ModerationStatus == ModerationStatus.Approved);
+
+                int totalCount = await query.CountAsync(ct);
+
+                List<Lot> lots = await query
+                    .OrderByDescending(x => x.CreatedDate)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .Include(x => x.User)
+                    .Include(x => x.Bets)
+                    .AsSplitQuery()
+                    .ToListAsync(ct);
+
+                return new LotShowCaseResponce
+                {
+                    Lots = lots.Select(LotMapper.ToLotShowcaseDto).ToArray(),
+                    TotalCount = totalCount,
+                };
+
+            }
+            catch (Exception ex)
+            {
+                // Логирование ошибки
+                Console.WriteLine($"Ошибка при получении лотов: {ex.Message}");
+                throw;
+            }
         }
     }
 }

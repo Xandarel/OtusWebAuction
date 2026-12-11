@@ -54,6 +54,7 @@ namespace OtusWebAuction.BL.Lots
                 && !await lotRepository.CategoryExistsAsync(categoryId, ct))
             {
                 logger.LogWarning("CreateLot отклонён: категория с id {categoryId} не найдена", categoryId);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -82,6 +83,7 @@ namespace OtusWebAuction.BL.Lots
                 lot.Id,
                 sellerId,
                 lot.Status);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Created,
@@ -95,6 +97,7 @@ namespace OtusWebAuction.BL.Lots
             if (lot is null)
             {
                 logger.LogWarning("UpdateLot отклонён: лот {lotId} не найден", id);
+
                 return NotFound(id);
             }
 
@@ -102,6 +105,7 @@ namespace OtusWebAuction.BL.Lots
             if (lot.SellerId != sellerId)
             {
                 logger.LogWarning("UpdateLot отклонён: пользователь {userId} не является владельцем лота {lotId}", sellerId, id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.NotOwner,
@@ -141,6 +145,7 @@ namespace OtusWebAuction.BL.Lots
                 && !await lotRepository.CategoryExistsAsync(request.CategoryId.Value, ct))
             {
                 logger.LogWarning("UpdateLot отклонён: категория с id {categoryId} не найдена", request.CategoryId.Value);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -152,10 +157,12 @@ namespace OtusWebAuction.BL.Lots
             if (updated is null)
             {
                 logger.LogWarning("UpdateLot отклонён: лот {lotId} не найден при обновлении", id);
+
                 return NotFound(id);
             }
 
             logger.LogInformation("Лот {lotId} обновлён пользователем {userId}", id, sellerId);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Updated,
@@ -169,6 +176,7 @@ namespace OtusWebAuction.BL.Lots
             if (lot is null)
             {
                 logger.LogWarning("DeleteLot отклонён: лот {lotId} не найден", id);
+
                 return NotFound(id);
             }
 
@@ -176,6 +184,7 @@ namespace OtusWebAuction.BL.Lots
             if (lot.SellerId != sellerId)
             {
                 logger.LogWarning("DeleteLot отклонён: пользователь {userId} не является владельцем лота {lotId}", sellerId, id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.NotOwner,
@@ -187,6 +196,7 @@ namespace OtusWebAuction.BL.Lots
             if (newStatus != LotStatus.Deleted)
             {
                 logger.LogWarning("DeleteLot отклонён: лот {lotId} нельзя перевести в удалён", id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -198,6 +208,7 @@ namespace OtusWebAuction.BL.Lots
             if (!deleted)
             {
                 logger.LogWarning("DeleteLot отклонён: лот {lotId} не найден при скрытии", id);
+
                 return NotFound(id);
             }
 
@@ -216,6 +227,7 @@ namespace OtusWebAuction.BL.Lots
             if (lot is null)
             {
                 logger.LogWarning("SendToModerate отклонён: лот {lotId} не найден", id);
+
                 return NotFound(id);
             }
 
@@ -223,6 +235,7 @@ namespace OtusWebAuction.BL.Lots
             {
                 logger.LogWarning("SendToModerate отклонён: пользователь {userId} не является владельцем лота {lotId}",
                     sellerId, id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.NotOwner,
@@ -234,6 +247,7 @@ namespace OtusWebAuction.BL.Lots
             {
                 logger.LogWarning("SendToModerate отклонён: лот {lotId} уже отправлен на модерацию или прошёл её",
                     id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -245,10 +259,12 @@ namespace OtusWebAuction.BL.Lots
             if (updated is null)
             {
                 logger.LogWarning("SendToModerate отклонён: лот {lotId} не найден при обновлении", id);
+
                 return NotFound(id);
             }
 
             logger.LogInformation("Лот {lotId} отправлен на модерацию пользователем {userId}", id, sellerId);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.SentToModerate,
@@ -264,12 +280,14 @@ namespace OtusWebAuction.BL.Lots
             if (lot is null)
             {
                 logger.LogWarning("ApproveModerate отклонён: лот {lotId} не найден", id);
+
                 return NotFound(id);
             }
 
             if (lot.ModerationStatus != ModerationStatus.Moderating)
             {
                 logger.LogWarning("ApproveModerate отклонён: лот {lotId} не находится на модерации", id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -281,10 +299,12 @@ namespace OtusWebAuction.BL.Lots
             if (updated is null)
             {
                 logger.LogWarning("ApproveModerate отклонён: лот {lotId} не найден при обновлении", id);
+
                 return NotFound(id);
             }
 
             logger.LogInformation("Лот {lotId} одобрен", id);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Approved,
@@ -300,12 +320,14 @@ namespace OtusWebAuction.BL.Lots
             if (lot is null)
             {
                 logger.LogWarning("RejectLot отклонён: лот {lotId} не найден", id);
+
                 return NotFound(id);
             }
 
             if (lot.ModerationStatus != ModerationStatus.Moderating)
             {
                 logger.LogWarning("RejectLot отклонён: лот {lotId} не находится на модерации", id);
+
                 return new LotResultDto
                 {
                     Status = LotResultStatus.InvalidData,
@@ -317,10 +339,12 @@ namespace OtusWebAuction.BL.Lots
             if (updated is null)
             {
                 logger.LogWarning("RejectLot отклонён: лот {lotId} не найден при обновлении", id);
+
                 return NotFound(id);
             }
 
             logger.LogInformation("Лот {lotId} отклонён", id);
+
             return new LotResultDto
             {
                 Status = LotResultStatus.Rejected,
@@ -433,6 +457,26 @@ namespace OtusWebAuction.BL.Lots
                 && endAt > DateTime.UtcNow;
 
             return new PriceCheck(error, canActivate);
+        }
+
+        public async Task<LotShowCaseResponce> GetLotsShowcase(int page, int pageSize, CancellationToken ct)
+        {
+            try
+            {
+                LotShowCaseResponce items = await lotRepository.GetLotsShowcaseAsync(page, pageSize, ct);
+
+                return items;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Ошибка при получении витрины лотов");
+
+                return new LotShowCaseResponce
+                {
+                    Lots = Array.Empty<LotShowcaseDto>(),
+                    TotalCount = 0
+                };
+            }
         }
     }
 }

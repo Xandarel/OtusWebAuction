@@ -50,6 +50,7 @@ namespace OtusWebAuction
                     {
                         policy.WithOrigins(allowedOrigins)
                             .AllowAnyHeader()
+                            .AllowCredentials()
                             .AllowAnyMethod();
                     });
                 });
@@ -121,6 +122,16 @@ namespace OtusWebAuction
                                     .CreateLogger("JwtBearer");
                                 logger.LogWarning(context.Exception, "JWT отклонён для {Path}", context.Request.Path);
                                 return Task.CompletedTask;
+                            },
+                            OnMessageReceived = context =>
+                            {
+                                // JWT может быть передан в заголовке Authorization или в куках
+                                if (context.Request.Cookies.TryGetValue("access_token", out string? token))
+                                {
+                                    context.Token = token;
+                                }
+
+                                return Task.CompletedTask;
                             }
                         };
                     });
@@ -183,7 +194,7 @@ namespace OtusWebAuction
             // До аутентификации: preflight OPTIONS не несёт JWT, и его должен
             // коротко замкнуть CORS, а не JwtBearer.
             app.UseCors(CorsSettings.PolicyName);
-
+            app.UseMiddleware<CsrfCookieMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
 
@@ -192,27 +203,10 @@ namespace OtusWebAuction
             app.UseSwaggerUI(options =>
             {
                 options.SwaggerEndpoint("/swagger/v1/swagger.json", "Order Service v1");
-                options.UseResponseInterceptor("""
-                    function (response) {
-                        try {
-                            var url = response.url || "";
-                            var isAuth = url.indexOf("Login") >= 0 || url.indexOf("RegisterUser") >= 0;
-                            var raw = typeof response.text === "string" ? response.text : response.data;
-                            if (response.ok && isAuth && typeof raw === "string") {
-                                var payload = JSON.parse(raw);
-                                var token = payload.accessToken || payload.AccessToken;
-                                if (token && window.ui) {
-                                    window.ui.authActions.authorize({
-                                        Bearer: {
-                                            name: "Bearer",
-                                            schema: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
-                                            value: token
-                                        }
-                                    });
-                                }
-                            }
-                        } catch (e) {}
-                        return response;
+                options.UseRequestInterceptor("""
+                    function (request) {
+                        request.headers["X-Requested-With"] = "fetch";
+                        return request;
                     }
                     """);
             });
