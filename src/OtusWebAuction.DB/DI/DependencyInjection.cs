@@ -8,7 +8,9 @@ namespace OtusWebAuction.DB.DI
     {
         public static IServiceCollection AddDatabase(this IServiceCollection services, string connectionString)
         {
-            services.AddDbContext<AuctionDbContext>(options => options.UseNpgsql(connectionString));
+            services.AddDbContext<AuctionDbContext>(options =>
+                options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
+
             return services;
         }
     }

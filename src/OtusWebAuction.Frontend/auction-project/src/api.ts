@@ -1,5 +1,3 @@
-const TOKEN_KEY = 'accessToken';
-
 function apiBaseUrl(): string {
     const configured = import.meta.env.VITE_API_BASE_URL;
     if (!configured) {
@@ -13,12 +11,16 @@ export function apiUrl(path: string): string {
     const normalized = path.startsWith('/') ? path : `/${path}`;
     return `${apiBaseUrl()}${normalized}`;
 }
-
-export function authHeaders(extra?: HeadersInit): Headers {
-    const headers = new Headers(extra);
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
+export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(init.headers);
+    headers.set('X-Requested-With', 'fetch');
+    if (init.body !== undefined && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
     }
-    return headers;
+
+    return fetch(apiUrl(path), {
+        ...init,
+        credentials: 'include',
+        headers,
+    });
 }
