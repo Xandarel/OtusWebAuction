@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OtusWebAuction.BL.Bets.Dto;
 using OtusWebAuction.BL.Bets.Request;
 using OtusWebAuction.BL.Interfaces.Bet;
@@ -93,7 +93,7 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
-            if (lot.Status is LotStatus.Completed or LotStatus.Cancelled)
+            if (lot.Status is LotStatus.Finished or LotStatus.Cancelled)
             {
                 logger.LogWarning("CreateBet отклонён: лот {lotId} завершён или отменён", request.LotId);
                 return new BetResultDto
@@ -135,9 +135,10 @@ namespace OtusWebAuction.BL.Bets
             CancellationToken ct)
         {
             decimal? maxBet = await betRepository.GetMaxAmountByLotIdAsync(lotId, ct);
+
             decimal minRequired = maxBet is null
-                ? lot.StartPrice
-                : maxBet.Value + (lot.MinStep ?? 0);
+                ? lot.StartPrice.GetValueOrDefault()
+                : maxBet.GetValueOrDefault() + lot.MinStep.GetValueOrDefault();
 
             if (amountRate < minRequired)
             {
