@@ -1,4 +1,4 @@
-namespace OtusWebAuction.BL.Lots.Request
+﻿namespace OtusWebAuction.BL.Lots.Request
 {
     /// <summary>
     /// Запрос на редактирование лота. Задаются только изменяемые поля.
@@ -22,5 +22,10 @@ namespace OtusWebAuction.BL.Lots.Request
 
         /// <summary>Минимальное повышение ставки</summary>
         public decimal? MinStep { get; set; }
+
+        /// <summary>
+        /// Дата окончания торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
     }
 }

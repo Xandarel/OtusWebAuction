@@ -16,7 +16,7 @@ namespace OtusWebAuction.DB.Models
         /// <summary>
         /// Наименование лота
         /// </summary>
-        public required string Name { get; set; }
+        public string? Name { get; set; }
 
         /// <summary>
         /// Подробное описание лота
@@ -26,12 +26,12 @@ namespace OtusWebAuction.DB.Models
         /// <summary>
         /// Идентификатор категории лота
         /// </summary>
-        public int CategoryId { get; set; }
+        public int? CategoryId { get; set; }
 
         /// <summary>
         /// Категория лота
         /// </summary>
-        public virtual Category Category { get; init; } = null!;
+        public virtual Category? Category { get; init; }
 
         /// <summary>
         /// Идентификатор продавца
@@ -85,8 +85,15 @@ namespace OtusWebAuction.DB.Models
         public DateTime? DeleteDate { get; set; }
 
         /// <summary>
+        /// Дата завершения торгов
+        /// </summary>
+        public DateTime? EndAt { get; set; }
+
+        /// <summary>
         /// Список ставок по Лоту
         /// </summary>
         public virtual List<Bet>? Bets { get; init; }
+
+        public virtual List<LotStateHistory>? LotStateHistories { get; init; }
     }
 }

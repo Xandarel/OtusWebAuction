@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using OtusWebAuction.BL.Lots;
+using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
 using OtusWebAuction.Domain.Enums;
@@ -10,14 +10,21 @@ namespace OtusWebAuction.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    public class LotController(LotHandler lotHandler) : ControllerBase
+    public class LotController(ILotHandler lotHandler, ILogger<LotController> logger) : ControllerBase
     {
+        /// <summary>
+        /// Создать лот аукциона
+        /// </summary>
+        /// <param name="request">запрос</param>
+        /// <param name="ct">токен отмены</param>
+        /// <returns>данные о созданном лоте</returns>
         [Authorize]
         [HttpPost("CreateLot")]
-        public async Task<IActionResult> CreateLot(CreateLotRequest request, CancellationToken ct)
+        public async Task<ActionResult<LotDto>> CreateLot(CreateLotRequest request, CancellationToken ct)
         {
             if (User.GetUserId() is not { } sellerId)
             {
+                logger.LogWarning("CreateLot отклонён: в токене нет корректного sub");
                 return Unauthorized();
             }
 
@@ -29,12 +36,29 @@ namespace OtusWebAuction.Controllers
             };
         }
 
+        [AllowAnonymous]
+        [HttpGet("GetLotsShowcase")]
+        public async Task<ActionResult<LotShowCaseResponce>> GetLotsShowcase(int page, int pageSize, CancellationToken ct)
+        {
+            LotShowCaseResponce result = await lotHandler.GetLotsShowcase(page, pageSize, ct);
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Обновить данные лота
+        /// </summary>
+        /// <param name="id">идентификатор лота</param>
+        /// <param name="request">обновленные данные</param>
+        /// <param name="ct">токен отмены</param>
+        /// <returns></returns>
         [Authorize]
         [HttpPatch("UpdateLot/{id:long}")]
-        public async Task<IActionResult> UpdateLot(long id, UpdateLotRequest request, CancellationToken ct)
+        public async Task<ActionResult<LotDto>> UpdateLot(long id, UpdateLotRequest request, CancellationToken ct)
         {
             if (User.GetUserId() is not { } sellerId)
             {
+                logger.LogWarning("UpdateLot отклонён: в токене нет корректного sub");
                 return Unauthorized();
             }
 
@@ -52,6 +76,7 @@ namespace OtusWebAuction.Controllers
         {
             if (User.GetUserId() is not { } sellerId)
             {
+                logger.LogWarning("DeleteLot отклонён: в токене нет корректного sub");
                 return Unauthorized();
             }
 
@@ -69,6 +94,7 @@ namespace OtusWebAuction.Controllers
         {
             if (User.GetUserId() is not { } sellerId)
             {
+                logger.LogWarning("SendToModerate отклонён: в токене нет корректного sub");
                 return Unauthorized();
             }
 

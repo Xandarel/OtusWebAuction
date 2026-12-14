@@ -12,7 +12,9 @@ namespace OtusWebAuction.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    public class UserController(IUserHandler userHandler, JwtTokenFactory jwtTokenFactory) : ControllerBase
+    public class UserController(IUserHandler userHandler,
+        JwtTokenFactory jwtTokenFactory,
+        ILogger<UserController> logger) : ControllerBase
     {
         [AllowAnonymous]
         [HttpPost("RegisterUser")]
@@ -24,7 +26,10 @@ namespace OtusWebAuction.Controllers
                 return ToError(result);
             }
 
-            return Ok(new AuthResponse(result.Responce!, jwtTokenFactory.Create(result.Responce!)));
+            string token = jwtTokenFactory.Create(result.Responce!);
+            SetAccessTokenCookie(Response, token, Request.IsHttps);
+
+            return Ok(new AuthResponse(result.Responce!));
         }
 
         [AllowAnonymous]
@@ -37,7 +42,42 @@ namespace OtusWebAuction.Controllers
                 return ToError(result);
             }
 
-            return Ok(new AuthResponse(result.Responce!, jwtTokenFactory.Create(result.Responce!)));
+            string token = jwtTokenFactory.Create(result.Responce!);
+            SetAccessTokenCookie(Response, token, Request.IsHttps);
+
+            return Ok(new AuthResponse(result.Responce!));
+        }
+
+        [Authorize]
+        [HttpGet("GetMe")]
+        public async Task<ActionResult<UserDto>> GetMe(CancellationToken ct)
+        {
+            if (User.GetUserId() is not { } userId)
+            {
+                return Unauthorized();
+            }
+
+            UserDto? user = await userHandler.GetByIdAsync(userId, ct);
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(user);
+        }
+
+        [HttpPost("Logout")]
+        public IActionResult LogOut()
+        {
+            bool https = Request.IsHttps;
+            Response.Cookies.Delete("access_token", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = https,
+                SameSite = https ? SameSiteMode.None : SameSiteMode.Lax,
+                Path = "/",
+            });
+            return Ok();
         }
 
         [Authorize]
@@ -46,10 +86,13 @@ namespace OtusWebAuction.Controllers
         {
             if (User.GetUserId() is not { } userId)
             {
+                logger.LogWarning("UpdateUser отклонён: в токене нет корректного sub");
+
                 return Unauthorized();
             }
 
             AuthUserDto result = await userHandler.UpdateUser(userId, request, ct);
+
             return result.Status == UserStatus.Updated
                 ? Ok(result.Responce)
                 : ToError(result);
@@ -62,5 +105,17 @@ namespace OtusWebAuction.Controllers
             UserStatus.UserNotFound => NotFound(result.Message),
             _ => BadRequest(result.Message)
         };
+
+        private void SetAccessTokenCookie(HttpResponse response, string token, bool isHttps)
+        {
+            response.Cookies.Append("access_token", token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = isHttps,
+                SameSite = isHttps ? SameSiteMode.None : SameSiteMode.Lax,
+                Path = "/",
+                MaxAge = TimeSpan.FromHours(1)
+            });
+        }
     }
 }
