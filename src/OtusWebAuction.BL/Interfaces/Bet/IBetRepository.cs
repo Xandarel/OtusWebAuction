@@ -1,5 +1,5 @@
-using OtusWebAuction.BL.Bets.Dto;
-using OtusWebAuction.BL.Bets.Request;
+﻿using OtusWebAuction.BL.Bets.Dto;
+using OtusWebAuction.Domain.Bets;
 
 namespace OtusWebAuction.BL.Interfaces.Bet
 {

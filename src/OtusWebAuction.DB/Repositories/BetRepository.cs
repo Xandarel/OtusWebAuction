@@ -1,10 +1,10 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using OtusWebAuction.BL.Bets.Dto;
-using OtusWebAuction.BL.Bets.Request;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.DB.Context;
 using OtusWebAuction.DB.Mapper;
 using OtusWebAuction.DB.Models;
+using OtusWebAuction.Domain.Bets;
 
 namespace OtusWebAuction.DB.Repositories
 {

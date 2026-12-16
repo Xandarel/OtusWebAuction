@@ -1,16 +1,18 @@
 ﻿using Microsoft.Extensions.Logging;
 using OtusWebAuction.BL.Bets.Dto;
-using OtusWebAuction.BL.Bets.Request;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
+using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.Enums;
+using OtusWebAuction.RabbitMq.Producer;
 
 namespace OtusWebAuction.BL.Bets
 {
     public sealed class BetHandler(
         IBetRepository betRepository,
         ILotRepository lotRepository,
+        BetProducer betProducer,
         ILogger<BetHandler> logger) : IBetHandler
     {
         public async Task<BetResultDto> GetBet(long id, CancellationToken ct)
@@ -93,13 +95,13 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
-            if (lot.Status is LotStatus.Finished or LotStatus.Cancelled)
+            if (lot.Status != LotStatus.Active)
             {
-                logger.LogWarning("CreateBet отклонён: лот {lotId} завершён или отменён", request.LotId);
+                logger.LogWarning("CreateBet отклонён: лот {lotId} не активен", request.LotId);
                 return new BetResultDto
                 {
                     Status = BetResultStatus.InvalidData,
-                    Message = "Нельзя сделать ставку на завершённый или отменённый лот."
+                    Message = "Нельзя сделать ставку на не активный лот."
                 };
             }
 
@@ -115,6 +117,8 @@ namespace OtusWebAuction.BL.Bets
                     Message = amountError
                 };
             }
+
+            await betProducer.SendBetToQueueAsync(request, customerId, ct);
 
             BetDto bet = await betRepository.CreateBetAsync(request, customerId, ct);
             logger.LogInformation(
