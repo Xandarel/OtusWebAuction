@@ -6,6 +6,7 @@ using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.RabbitMq.Producer;
+using RabbitMQ.Client.Exceptions;
 
 namespace OtusWebAuction.BL.Bets
 {
@@ -118,18 +119,27 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
-            await betProducer.SendBetToQueueAsync(request, customerId, ct);
-
-            BetDto bet = await betRepository.CreateBetAsync(request, customerId, ct);
-            logger.LogInformation(
-                "Ставка {betId} на лот {lotId} создана пользователем {userId}",
-                bet.Id, request.LotId, customerId);
-
-            return new BetResultDto
+            try
             {
-                Status = BetResultStatus.Created,
-                Response = bet
-            };
+                await betProducer.SendBetToQueueAsync(request, customerId, ct);
+                logger.LogInformation(
+                "Ставка пользователя {userId} на лот {lotId} попала в очередь",
+                customerId, request.LotId);
+                return new BetResultDto
+                {
+                    Status = BetResultStatus.Created,
+                    Message = "Ставка успешно поставлена в очередь."
+                };
+            }
+            catch (PublishException ex)
+            {
+                logger.LogWarning(ex, "Ставка на лот {LotId} не попала в очередь", request.LotId);
+                return new BetResultDto
+                {
+                    Status = BetResultStatus.InvalidData,
+                    Message = "Не удалось поставить ставку в очередь."
+                };
+            }
         }
 
         private async Task<string?> ValidateAmountAsync(
