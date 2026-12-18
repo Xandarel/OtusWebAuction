@@ -1,4 +1,4 @@
-﻿namespace OtusWebAuction.Domain.RabbitMQ.Option
+﻿namespace OtusWebAuction.Contracts.Options.RabbitMQ
 {
     public sealed class BetOptions
     {
