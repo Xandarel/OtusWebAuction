@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/AuthMicroservice/">
+    <Project Path="src/OtusWebAuction.Auth.BL/OtusWebAuction.Auth.BL.csproj" />
+    <Project Path="src/OtusWebAuction.Auth.DB/OtusWebAuction.Auth.DB.csproj" />
+    <Project Path="src/OtusWebAuction.Auth/OtusWebAuction.Auth.csproj" Id="a1344afb-d48c-480a-a0ec-2e2d59e6a928" />
+  </Folder>
   <Folder Name="/RabbitMQ/">
     <Project Path="src/OtusWebAuction.RabbitMq.Consumer/OtusWebAuction.RabbitMq.Consumer.csproj" Id="0e150c68-6cbe-48b5-9241-e6d84f67ba06" />
     <Project Path="src/OtusWebAuction.RabbitMq.Producer/OtusWebAuction.RabbitMq.Producer.csproj" Id="4b423050-a84d-47eb-b62b-303bda69d6d6" />

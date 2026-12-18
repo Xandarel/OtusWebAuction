@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OtusWebAuction.Contracts\OtusWebAuction.Contracts.csproj" />
     <ProjectReference Include="..\OtusWebAuction.DB\OtusWebAuction.DB.csproj" />
     <ProjectReference Include="..\OtusWebAuction.Domain\OtusWebAuction.Domain.csproj" />
   </ItemGroup>

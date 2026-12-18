@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Options;
 using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.RabbitMQ;
-using OtusWebAuction.Domain.RabbitMQ.Option;
+using OtusWebAuction.Contracts.Options.RabbitMQ;
 using RabbitMQ.Client;
 
 namespace OtusWebAuction.RabbitMq.Producer
@@ -12,7 +12,8 @@ namespace OtusWebAuction.RabbitMq.Producer
         public async Task SendBetToQueueAsync(CreateBetRequest request, Guid customerId, CancellationToken ct)
         {
             RabbitMQOption rabbit = options.Value;
-            BetOptions bet = rabbit.BetOptions;
+            BetOptions bet = rabbit.BetOptions
+                ?? throw new InvalidOperationException("Section 'RabbitMQOption:BetOptions' is missing.");
             string routingKey = string.Format(System.Globalization.CultureInfo.InvariantCulture, bet.KeyTemplate, request.LotId);
 
             byte[] body = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Message

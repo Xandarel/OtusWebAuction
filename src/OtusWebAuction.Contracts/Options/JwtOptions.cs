@@ -1,7 +1,7 @@
 ﻿using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
-namespace OtusWebAuction.Contracts.options
+namespace OtusWebAuction.Contracts.Options
 {
     public sealed class JwtOptions
     {

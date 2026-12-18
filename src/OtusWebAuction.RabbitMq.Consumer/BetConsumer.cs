@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using OtusWebAuction.BL.Bets.Dto;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.Domain.RabbitMQ;
-using OtusWebAuction.Domain.RabbitMQ.Option;
+using OtusWebAuction.Contracts.Options.RabbitMQ;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -19,6 +19,9 @@ namespace OtusWebAuction.RabbitMq.Consumer
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
             RabbitMQOption rabbit = options.Value;
+            BetOptions betOptions = rabbit.BetOptions
+                ?? throw new InvalidOperationException("Section 'RabbitMQOption:BetOptions' is missing.");
+
             ConnectionFactory factory = new ConnectionFactory
             {
                 HostName = rabbit.Host,
@@ -63,7 +66,7 @@ namespace OtusWebAuction.RabbitMq.Consumer
             };
 
             await channel.BasicConsumeAsync(
-                queue: rabbit.BetOptions.QueueName,
+                queue: betOptions.QueueName,
                 autoAck: false,
                 consumer: consumer,
                 cancellationToken: ct);
