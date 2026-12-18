@@ -6,7 +6,7 @@ namespace OtusWebAuction.DB.Context
     public sealed class AuctionDbContext : DbContext
     {
         /// <summary>
-        /// Список пользователей
+        /// Идентификаторы пользователей (для FK лотов и ставок).
         /// </summary>
         public DbSet<User> Users { get; set; }
 
@@ -24,8 +24,6 @@ namespace OtusWebAuction.DB.Context
         /// Ставки на лоты аукциона
         /// </summary>
         public DbSet<Bet> Bets { get; set; }
-
-        public DbSet<Role> Roles { get; set; }
 
         public AuctionDbContext(DbContextOptions<AuctionDbContext> options)
             : base(options)

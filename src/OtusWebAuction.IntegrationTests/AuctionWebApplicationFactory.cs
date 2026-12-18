@@ -24,7 +24,18 @@ namespace OtusWebAuction.IntegrationTests
                     ["Postgres:Database"] = "auction_test",
                     ["Postgres:Username"] = "postgres",
                     ["Postgres:Password"] = "postgres",
-                    ["LotExpiration:PollIntervalSeconds"] = "3600"
+                    ["LotExpiration:PollIntervalSeconds"] = "3600",
+                    ["Jwt:Issuer"] = "WebAuthAuctionBackend",
+                    ["Jwt:Audience"] = "WebAuthAuctionClient",
+                    ["Jwt:Key"] = "mysupersecret_secretsecretsecretkey!123",
+                    ["RabbitMQOption:Host"] = "localhost",
+                    ["RabbitMQOption:Port"] = "5672",
+                    ["RabbitMQOption:BetOptions:ExchangeName"] = "bet",
+                    ["RabbitMQOption:BetOptions:KeyTemplate"] = "bet.place.{0}",
+                    ["RabbitMQOption:BetOptions:QueueName"] = "place-bet",
+                    ["RabbitMQOption:UserEventsOptions:ExchangeName"] = "user.events",
+                    ["RabbitMQOption:UserEventsOptions:RoutingKey"] = "user.registered",
+                    ["RabbitMQOption:UserEventsOptions:QueueName"] = "auction.user-registered"
                 };
 
                 if (!string.IsNullOrWhiteSpace(ConnectionString))
@@ -45,14 +56,21 @@ namespace OtusWebAuction.IntegrationTests
             // необработанное исключение останавливает хост и гасит TestServer.
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<BetConsumer>();
-                ServiceDescriptor? hostedConsumer = services.SingleOrDefault(
-                    descriptor => descriptor.ImplementationType == typeof(BetConsumer));
-                if (hostedConsumer is not null)
-                {
-                    services.Remove(hostedConsumer);
-                }
+                RemoveHostedService<BetConsumer>(services);
+                RemoveHostedService<UserRegisteredConsumer>(services);
             });
+        }
+
+        private static void RemoveHostedService<T>(IServiceCollection services)
+            where T : class
+        {
+            services.RemoveAll<T>();
+            ServiceDescriptor? hosted = services.SingleOrDefault(
+                descriptor => descriptor.ImplementationType == typeof(T));
+            if (hosted is not null)
+            {
+                services.Remove(hosted);
+            }
         }
     }
 }

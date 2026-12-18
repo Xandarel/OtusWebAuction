@@ -60,7 +60,8 @@ namespace OtusWebAuction.DB.Mapper
         public static partial LotShowcaseDto ToLotShowcaseDto(Lot lot);
 
         [UserMapping(Default = false)]
-        private static string MapSellerName(User user) => $"{user.Name} {user.Surname}";
+        // ФИО хранятся в Auth; в auction остаётся только Id.
+        private static string MapSellerName(User user) => user.Id.ToString();
 
         [UserMapping(Default = false)]
         private static decimal? MapCurrentBet(List<Bet>? bets) =>

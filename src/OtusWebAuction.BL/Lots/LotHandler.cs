@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using OtusWebAuction.BL.Interfaces.Lot;
+using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
 using OtusWebAuction.Domain.Enums;
@@ -8,6 +9,7 @@ namespace OtusWebAuction.BL.Lots
 {
     public sealed class LotHandler(
         ILotRepository lotRepository,
+        IUserRepository userRepository,
         LotStateMachineHandler stateMachine,
         ILogger<LotHandler> logger) : ILotHandler
     {
@@ -61,6 +63,8 @@ namespace OtusWebAuction.BL.Lots
                     Message = $"Категория с id {categoryId} не найдена."
                 };
             }
+
+            await userRepository.EnsureExistsAsync(sellerId, ct);
 
             LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
             if (prices.CanActivate)

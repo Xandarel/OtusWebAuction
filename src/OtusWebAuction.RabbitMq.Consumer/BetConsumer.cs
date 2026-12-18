@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OtusWebAuction.BL.Bets.Dto;
 using OtusWebAuction.BL.Interfaces.Bet;
+using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.Domain.RabbitMQ;
 using OtusWebAuction.Contracts.Options.RabbitMQ;
 using RabbitMQ.Client;
@@ -55,6 +56,8 @@ namespace OtusWebAuction.RabbitMq.Consumer
 
                     await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false);
                     await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                    IUserRepository userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+                    await userRepository.EnsureExistsAsync(message.CustomerId, ct);
                     IBetRepository betRepository = scope.ServiceProvider.GetRequiredService<IBetRepository>();
                     BetDto bet = await betRepository.CreateBetAsync(message.ToBetRequest(), message.CustomerId, ct);
                 }

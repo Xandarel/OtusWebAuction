@@ -1,45 +1,33 @@
-﻿namespace OtusWebAuction.IntegrationTests
-{
-    using System.Net.Http.Json;
-    using System.Text.Json;
-    using System.Text.Json.Serialization;
-    using Microsoft.AspNetCore.Mvc.Testing;
-    using OtusWebAuction.BL.Users.Register;
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using OtusWebAuction.BL.Interfaces.User;
+using OtusWebAuction.Contracts.Options;
+using OtusWebAuction.Domain.Enums;
 
+namespace OtusWebAuction.IntegrationTests
+{
     public static class AuthTestHelper
     {
-        private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+        public sealed record TestAuthUser(Guid Id);
+
+        public static async Task<TestAuthUser> RegisterUserAsync(
+            AuctionWebApplicationFactory factory,
+            HttpClient client)
         {
-            Converters = { new JsonStringEnumConverter() }
-        };
+            Guid userId = Guid.NewGuid();
 
-        public static async Task<AuthResponse> RegisterUserAsync(HttpClient client, RegisterUserRequest? request = null)
-        {
-            RegisterUserRequest registerRequest = request ?? CreateUniqueRegisterRequest();
+            await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+            IUserRepository userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+            await userRepository.EnsureExistsAsync(userId, CancellationToken.None);
 
-            HttpResponseMessage response = await client.PostAsJsonAsync("/User/RegisterUser", registerRequest, _jsonOptions);
-            response.EnsureSuccessStatusCode();
+            string token = CreateAccessToken(userId);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            AuthResponse? authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
-            if (authResponse is null)
-            {
-                throw new InvalidOperationException("RegisterUser returned an empty response.");
-            }
-
-            return authResponse;
-        }
-
-        public static RegisterUserRequest CreateUniqueRegisterRequest(string? emailPrefix = null)
-        {
-            RegisterUserRequest request = new RegisterUserRequest
-            {
-                Name = "Test",
-                Surname = "User",
-                Email = $"{emailPrefix ?? "test"}-{Guid.NewGuid():N}@example.test",
-                Password = "1234567"
-            };
-
-            return request;
+            return new TestAuthUser(userId);
         }
 
         public static async Task<HttpClient> CreateAuthenticatedClientAsync(AuctionWebApplicationFactory factory)
@@ -49,8 +37,39 @@
                 HandleCookies = true,
             });
             client.DefaultRequestHeaders.Add("X-Requested-With", "fetch");
-            await RegisterUserAsync(client);
+            await RegisterUserAsync(factory, client);
             return client;
+        }
+
+        private static string CreateAccessToken(Guid userId)
+        {
+            JwtOptions jwt = new JwtOptions
+            {
+                Issuer = "WebAuthAuctionBackend",
+                Audience = "WebAuthAuctionClient",
+                Key = "mysupersecret_secretsecretsecretkey!123"
+            };
+
+            SigningCredentials credentials = new SigningCredentials(
+                jwt.GetSymmetricSecurityKey(),
+                SecurityAlgorithms.HmacSha256);
+
+            Claim[] claims =
+            [
+                new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new(JwtRegisteredClaimNames.Email, $"{userId:N}@example.test"),
+                new("Role", UserRole.User.ToString())
+            ];
+
+            JwtSecurityToken token = new JwtSecurityToken(
+                issuer: jwt.Issuer,
+                audience: jwt.Audience,
+                claims: claims,
+                notBefore: DateTime.UtcNow,
+                expires: DateTime.UtcNow.AddHours(1),
+                signingCredentials: credentials);
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
         }
     }
 }
