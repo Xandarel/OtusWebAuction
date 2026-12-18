@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OtusWebAuction.BL.Bets.Dto;
-using OtusWebAuction.BL.Bets.Request;
 using OtusWebAuction.BL.Interfaces.Bet;
+using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.Security;
 

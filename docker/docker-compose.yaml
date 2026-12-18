@@ -1,6 +1,7 @@
 # Локальные значения можно переопределить в docker/.env (файл в .gitignore):
 # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
 # GF_SECURITY_ADMIN_USER, GF_SECURITY_ADMIN_PASSWORD
+# RABBITMQ_DEFAULT_USER, RABBITMQ_DEFAULT_PASS
 
 services:
   postgres:
@@ -51,9 +52,32 @@ services:
     depends_on:
       - loki
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Задайте RABBITMQ_DEFAULT_USER в docker/.env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Задайте RABBITMQ_DEFAULT_PASS в docker/.env}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 40s
+
 volumes:
   postgres_sql_data:
     external: true
     name: postgres_sql_data
   loki_data:
   grafana_data:
+  rabbitmq_data:

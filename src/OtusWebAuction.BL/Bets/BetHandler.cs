@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using OtusWebAuction.BL.Bets.Dto;
-using OtusWebAuction.BL.Bets.Request;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
+using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Bets
@@ -60,6 +60,17 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
+            await using ILotBetLock? lotLock = await betRepository.LockLotAsync(request.LotId, ct);
+            if (lotLock is null)
+            {
+                logger.LogWarning("CreateBet отклонён: лот {lotId} не найден", request.LotId);
+                return new BetResultDto
+                {
+                    Status = BetResultStatus.NotFound,
+                    Message = $"Лот с id {request.LotId} не найден."
+                };
+            }
+
             LotDto? lot = await lotRepository.GetByIdAsync(request.LotId, ct);
             if (lot is null)
             {
@@ -93,13 +104,13 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
-            if (lot.Status is LotStatus.Finished or LotStatus.Cancelled)
+            if (lot.Status != LotStatus.Active)
             {
-                logger.LogWarning("CreateBet отклонён: лот {lotId} завершён или отменён", request.LotId);
+                logger.LogWarning("CreateBet отклонён: лот {lotId} не активен", request.LotId);
                 return new BetResultDto
                 {
                     Status = BetResultStatus.InvalidData,
-                    Message = "Нельзя сделать ставку на завершённый или отменённый лот."
+                    Message = "Нельзя сделать ставку на не активный лот."
                 };
             }
 
@@ -117,6 +128,7 @@ namespace OtusWebAuction.BL.Bets
             }
 
             BetDto bet = await betRepository.CreateBetAsync(request, customerId, ct);
+            await lotLock.CommitAsync(ct);
             logger.LogInformation(
                 "Ставка {betId} на лот {lotId} создана пользователем {userId}",
                 bet.Id, request.LotId, customerId);

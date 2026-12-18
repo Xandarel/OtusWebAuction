@@ -1,4 +1,4 @@
-namespace OtusWebAuction.BL.Bets.Request
+﻿namespace OtusWebAuction.Domain.Bets
 {
     public sealed record CreateBetRequest
     {
