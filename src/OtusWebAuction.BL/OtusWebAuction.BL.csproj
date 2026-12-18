@@ -8,7 +8,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OtusWebAuction.Domain\OtusWebAuction.Domain.csproj" />
-    <ProjectReference Include="..\OtusWebAuction.RabbitMq.Producer\OtusWebAuction.RabbitMq.Producer.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -6,15 +7,14 @@ using OtusWebAuction.BL.Bets.Dto;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.Domain.RabbitMQ;
 using OtusWebAuction.Domain.RabbitMQ.Option;
-using OtusWebAuction.RabbitMq.Producer;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
 namespace OtusWebAuction.RabbitMq.Consumer
 {
-    public sealed class BetConsumer(ILogger<BetProducer> logger,
+    public sealed class BetConsumer(ILogger<BetConsumer> logger,
         IOptions<RabbitMQOption> options,
-        IBetRepository betRepository) : BackgroundService
+        IServiceScopeFactory scopeFactory) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
@@ -51,6 +51,8 @@ namespace OtusWebAuction.RabbitMq.Consumer
                         message.CustomerId);
 
                     await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false);
+                    await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                    IBetRepository betRepository = scope.ServiceProvider.GetRequiredService<IBetRepository>();
                     BetDto bet = await betRepository.CreateBetAsync(message.ToBetRequest(), message.CustomerId, ct);
                 }
                 catch (Exception ex)

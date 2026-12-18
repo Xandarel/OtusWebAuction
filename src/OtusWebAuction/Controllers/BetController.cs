@@ -25,7 +25,7 @@ namespace OtusWebAuction.Controllers
             BetResultDto result = await betHandler.CreateBet(request, customerId, ct);
             return result.Status switch
             {
-                BetResultStatus.Created => StatusCode(StatusCodes.Status201Created, result.Message),
+                BetResultStatus.Created => StatusCode(StatusCodes.Status201Created, result.Response),
                 _ => ToError(result)
             };
         }

@@ -5,15 +5,12 @@ using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.Domain.Bets;
 using OtusWebAuction.Domain.Enums;
-using OtusWebAuction.RabbitMq.Producer;
-using RabbitMQ.Client.Exceptions;
 
 namespace OtusWebAuction.BL.Bets
 {
     public sealed class BetHandler(
         IBetRepository betRepository,
         ILotRepository lotRepository,
-        BetProducer betProducer,
         ILogger<BetHandler> logger) : IBetHandler
     {
         public async Task<BetResultDto> GetBet(long id, CancellationToken ct)
@@ -60,6 +57,17 @@ namespace OtusWebAuction.BL.Bets
                 {
                     Status = BetResultStatus.InvalidData,
                     Message = "Сумма ставки должна быть больше нуля."
+                };
+            }
+
+            await using ILotBetLock? lotLock = await betRepository.LockLotAsync(request.LotId, ct);
+            if (lotLock is null)
+            {
+                logger.LogWarning("CreateBet отклонён: лот {lotId} не найден", request.LotId);
+                return new BetResultDto
+                {
+                    Status = BetResultStatus.NotFound,
+                    Message = $"Лот с id {request.LotId} не найден."
                 };
             }
 
@@ -119,27 +127,17 @@ namespace OtusWebAuction.BL.Bets
                 };
             }
 
-            try
+            BetDto bet = await betRepository.CreateBetAsync(request, customerId, ct);
+            await lotLock.CommitAsync(ct);
+            logger.LogInformation(
+                "Ставка {betId} на лот {lotId} создана пользователем {userId}",
+                bet.Id, request.LotId, customerId);
+
+            return new BetResultDto
             {
-                await betProducer.SendBetToQueueAsync(request, customerId, ct);
-                logger.LogInformation(
-                "Ставка пользователя {userId} на лот {lotId} попала в очередь",
-                customerId, request.LotId);
-                return new BetResultDto
-                {
-                    Status = BetResultStatus.Created,
-                    Message = "Ставка успешно поставлена в очередь."
-                };
-            }
-            catch (PublishException ex)
-            {
-                logger.LogWarning(ex, "Ставка на лот {LotId} не попала в очередь", request.LotId);
-                return new BetResultDto
-                {
-                    Status = BetResultStatus.InvalidData,
-                    Message = "Не удалось поставить ставку в очередь."
-                };
-            }
+                Status = BetResultStatus.Created,
+                Response = bet
+            };
         }
 
         private async Task<string?> ValidateAmountAsync(
