@@ -12,6 +12,7 @@
   <Project Path="src/OtusWebAuction.Contracts/OtusWebAuction.Contracts.csproj" Id="5dd572b2-17a6-4ec3-bd8c-f45bce913632" />
   <Project Path="src/OtusWebAuction.DB/OtusWebAuction.DB.csproj" Id="c3a1234f-479f-401c-ba8f-e8ab2523c156" />
   <Project Path="src/OtusWebAuction.Domain/OtusWebAuction.Domain.csproj" Id="9e9d8f3e-06d7-40a4-b57f-daa7a4ca1b99" />
+  <Project Path="src/OtusWebAuction.Gateway/OtusWebAuction.Gateway.csproj" Id="598fab75-b435-4437-81c3-603e9d1862bf" />
   <Project Path="src/OtusWebAuction.IntegrationTests/OtusWebAuction.IntegrationTests.csproj" />
   <Project Path="src/OtusWebAuction/OtusWebAuction.csproj" />
 </Solution>

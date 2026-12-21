@@ -1,0 +1,6 @@
+@OtusWebAuction.Gateway_HostAddress = http://localhost:5221
+
+GET {{OtusWebAuction.Gateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
