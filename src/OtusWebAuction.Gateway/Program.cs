@@ -4,6 +4,7 @@ using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using OtusWebAuction.Contracts.Options;
 using OtusWebAuction.Gateway.Options;
+using OtusWebAuction.Gateway.Security;
 
 namespace OtusWebAuction.Gateway
 {
@@ -77,21 +78,16 @@ namespace OtusWebAuction.Gateway
                         };
                     });
                 services.AddOcelot(builder.Configuration);
-                services.AddOpenApi();
             });
 
             var app = builder.Build();
 
-            if (app.Environment.IsDevelopment())
-            {
-                app.MapOpenApi();
-            }
-
             app.UseHttpsRedirection();
             app.UseCors(CorsSettings.PolicyName);
-            app.UseAuthorization();
-
+            app.UseMiddleware<CsrfCookieMiddleware>();
+            app.UseAuthentication();
             await app.UseOcelot();
+
             await app.RunAsync();
         }
     }
