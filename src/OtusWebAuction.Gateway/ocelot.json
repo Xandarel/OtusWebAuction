@@ -1,0 +1,67 @@
+﻿{
+  "GlobalConfiguration": {
+    "BaseUrl": "http://localhost:5221"
+  },
+  "Routes": [
+    {
+      "UpstreamPathTemplate": "/User/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/User/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7150
+        }
+      ]
+    },
+    {
+      "UpstreamPathTemplate": "/Bet/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/Bet/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ]
+    },
+    {
+      "UpstreamPathTemplate": "/Category/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/Category/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ]
+    },
+    {
+      "UpstreamPathTemplate": "/Lot/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/Lot/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ]
+    },
+    {
+      "UpstreamPathTemplate": "/Category",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/Category",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ]
+    }
+  ]
+}
