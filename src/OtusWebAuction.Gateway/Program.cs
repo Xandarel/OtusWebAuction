@@ -1,39 +1,52 @@
-﻿
-using Ocelot.DependencyInjection;
+﻿using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
+using OtusWebAuction.Gateway.Options;
 
 namespace OtusWebAuction.Gateway
 {
     public class Program
     {
-        public async static void Main(string[] args)
+        public async static Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
             builder.Configuration
-            .SetBasePath(builder.Environment.ContentRootPath)
-            .AddOcelot(); // single ocelot.json file in read-only mode
+                .SetBasePath(builder.Environment.ContentRootPath)
+                .AddOcelot();
 
-            builder.Services
-            .AddOcelot(builder.Configuration);
+            string[] allowedOrigins = builder.Configuration
+                .GetSection(CorsSettings.SectionName)
+                .GetSection(nameof(CorsSettings.AllowedOrigins))
+                .Get<string[]>()?
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray() ?? [];
+
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy(CorsSettings.PolicyName, policy =>
+                {
+                    policy.WithOrigins(allowedOrigins)
+                        .AllowAnyHeader()
+                        .AllowCredentials()
+                        .AllowAnyMethod();
+                });
+            });
+
+            builder.Services.AddOcelot(builder.Configuration);
 
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
             }
 
             app.UseHttpsRedirection();
-
+            app.UseCors(CorsSettings.PolicyName);
             app.UseAuthorization();
-
             app.MapControllers();
 
             await app.UseOcelot();
