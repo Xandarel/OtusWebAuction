@@ -33,8 +33,6 @@ namespace OtusWebAuction.Gateway
             });
 
             builder.Services.AddOcelot(builder.Configuration);
-
-            builder.Services.AddControllers();
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
@@ -47,7 +45,6 @@ namespace OtusWebAuction.Gateway
             app.UseHttpsRedirection();
             app.UseCors(CorsSettings.PolicyName);
             app.UseAuthorization();
-            app.MapControllers();
 
             await app.UseOcelot();
             await app.RunAsync();
