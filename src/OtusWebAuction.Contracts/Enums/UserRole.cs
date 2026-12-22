@@ -1,4 +1,4 @@
-﻿namespace OtusWebAuction.Domain.Enums
+﻿namespace OtusWebAuction.Contracts.Enums
 {
     public enum UserRole
     {

@@ -1,5 +1,3 @@
-using OtusWebAuction.Domain.Enums;
-
 namespace OtusWebAuction.Auth.BL.Users.Dto
 {
     public sealed class AuthUserDto

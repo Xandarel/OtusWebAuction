@@ -4,7 +4,6 @@ using OtusWebAuction.Auth.BL.Users.Dto;
 using OtusWebAuction.Auth.BL.Users.Login;
 using OtusWebAuction.Auth.BL.Users.Register;
 using OtusWebAuction.Auth.BL.Users.Update;
-using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.Auth.BL.Users
 {

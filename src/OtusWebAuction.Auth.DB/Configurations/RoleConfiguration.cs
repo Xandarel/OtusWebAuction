@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OtusWebAuction.Auth.DB.Models;
-using OtusWebAuction.Domain.Enums;
+using OtusWebAuction.Contracts.Enums;
 
 namespace OtusWebAuction.Auth.DB.Configurations
 {

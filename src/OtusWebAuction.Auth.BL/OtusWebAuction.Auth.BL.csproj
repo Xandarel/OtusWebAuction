@@ -8,7 +8,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OtusWebAuction.Contracts\OtusWebAuction.Contracts.csproj" />
-    <ProjectReference Include="..\OtusWebAuction.Domain\OtusWebAuction.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

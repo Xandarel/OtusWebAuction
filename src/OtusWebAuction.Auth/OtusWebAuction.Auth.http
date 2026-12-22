@@ -1,6 +1,0 @@
-@OtusWebAuction.Auth_HostAddress = http://localhost:5132
-
-GET {{OtusWebAuction.Auth_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using OtusWebAuction.BL.Interfaces.User;
+using OtusWebAuction.Contracts.Enums;
 using OtusWebAuction.Contracts.Options;
-using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.IntegrationTests
 {

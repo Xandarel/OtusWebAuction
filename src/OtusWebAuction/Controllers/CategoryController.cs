@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OtusWebAuction.BL.Catrgory.Create;
 using OtusWebAuction.BL.Catrgory.Dto;
 using OtusWebAuction.BL.Interfaces.Categories;
+using OtusWebAuction.Contracts.Enums;
 using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.Controllers

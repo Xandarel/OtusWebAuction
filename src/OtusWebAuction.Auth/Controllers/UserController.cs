@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OtusWebAuction.Auth.BL.Interfaces;
+using OtusWebAuction.Auth.BL.Users;
 using OtusWebAuction.Auth.BL.Users.Dto;
 using OtusWebAuction.Auth.BL.Users.Login;
 using OtusWebAuction.Auth.BL.Users.Register;
 using OtusWebAuction.Auth.BL.Users.Update;
 using OtusWebAuction.Auth.Security;
-using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.Auth.Controllers
 {

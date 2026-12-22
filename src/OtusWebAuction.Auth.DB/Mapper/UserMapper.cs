@@ -2,7 +2,7 @@ using OtusWebAuction.Auth.BL.Users.Dto;
 using OtusWebAuction.Auth.BL.Users.Register;
 using OtusWebAuction.Auth.BL.Users.Update;
 using OtusWebAuction.Auth.DB.Models;
-using OtusWebAuction.Domain.Enums;
+using OtusWebAuction.Contracts.Enums;
 using Riok.Mapperly.Abstractions;
 
 namespace OtusWebAuction.Auth.DB.Mapper

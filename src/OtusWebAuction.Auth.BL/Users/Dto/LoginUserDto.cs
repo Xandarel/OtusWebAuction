@@ -1,4 +1,4 @@
-using OtusWebAuction.Domain.Enums;
+using OtusWebAuction.Contracts.Enums;
 
 namespace OtusWebAuction.Auth.BL.Users.Dto
 {
