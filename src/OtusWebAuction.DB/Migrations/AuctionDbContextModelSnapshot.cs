@@ -167,38 +167,6 @@ namespace OtusWebAuction.DB.Migrations
                     b.ToTable("LotStateHistories", (string)null);
                 });
 
-            modelBuilder.Entity("OtusWebAuction.DB.Models.Role", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("RoleName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RoleName")
-                        .IsUnique();
-
-                    b.ToTable("Roles", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1L,
-                            RoleName = "User"
-                        },
-                        new
-                        {
-                            Id = 2L,
-                            RoleName = "Admin"
-                        });
-                });
-
             modelBuilder.Entity("OtusWebAuction.DB.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -207,36 +175,7 @@ namespace OtusWebAuction.DB.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("LastUpdatedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Password")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<long>("RoleId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(1L);
-
-                    b.Property<string>("Surname")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("RoleId");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -296,17 +235,6 @@ namespace OtusWebAuction.DB.Migrations
                         .IsRequired();
 
                     b.Navigation("Lot");
-                });
-
-            modelBuilder.Entity("OtusWebAuction.DB.Models.User", b =>
-                {
-                    b.HasOne("OtusWebAuction.DB.Models.Role", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("OtusWebAuction.DB.Models.Category", b =>
