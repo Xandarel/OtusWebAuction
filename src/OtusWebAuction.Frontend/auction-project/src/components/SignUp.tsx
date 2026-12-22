@@ -1,10 +1,11 @@
 import {type ChangeEvent, type SubmitEvent, useState} from 'react';
-import {apiFetch} from '../api.ts';
+import {apiFetch, readErrorMessage} from '../api.ts';
 import { isEmail } from './validation.ts';
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
 import {useNavigate} from 'react-router';
 import {useProfile, type ProfileData} from './ProfileProvider.tsx';
+import Alert from 'react-bootstrap/Alert';
 
 interface SignUpState {
     name: string;
@@ -67,8 +68,8 @@ function SignUp() {
         const passwordError = state.password.length < 8
             ? 'Пароль должен быть не короче 8 символов'
             : null;
+        setState(prev => ({ ...prev, error: null, emailError: null, passwordError: null }));
         if (emailError !== null || passwordError !== null) {
-            setState(prev => ({ ...prev, emailError, passwordError }));
             return;
         }
 
@@ -83,11 +84,8 @@ function SignUp() {
                 }),
             });
             if (!response.ok) {
-                const message: unknown = await response.json().catch(() => null);
-                setState(prev => ({
-                    ...prev,
-                    error: typeof message === 'string' ? message : 'Не удалось зарегистрироваться',
-                }));
+                const error = await readErrorMessage(response, 'Не удалось зарегистрироваться');
+                setState(prev => ({ ...prev, error }));
                 return;
             }
             const body: { user: ProfileData } = await response.json();
@@ -145,6 +143,9 @@ function SignUp() {
                     {state.passwordError}
                 </Form.Control.Feedback>
             </Form.Group>
+            {state.error !== null && (
+                <Alert variant="danger">{state.error}</Alert>
+            )}
             <Button variant="primary" type="submit">
                 Submit
             </Button>
