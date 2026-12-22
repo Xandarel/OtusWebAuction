@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.Contracts.Enums;
 using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.Security;
 
@@ -106,7 +107,7 @@ namespace OtusWebAuction.Controllers
             };
         }
 
-        [Authorize]
+        [Authorize(Roles = nameof(UserRole.Admin))]
         [HttpPost("ApproveModerate/{id:long}")]
         public async Task<IActionResult> ApproveModerate(long id, CancellationToken ct)
         {
@@ -130,7 +131,7 @@ namespace OtusWebAuction.Controllers
             };
         }
 
-        [Authorize]
+        [Authorize(Roles = nameof(UserRole.Admin))]
         [HttpPost("RejectLot/{id:long}")]
         public async Task<IActionResult> RejectLot(long id, CancellationToken ct)
         {
