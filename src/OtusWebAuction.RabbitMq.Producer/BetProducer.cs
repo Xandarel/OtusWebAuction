@@ -26,7 +26,9 @@ namespace OtusWebAuction.RabbitMq.Producer
             var factory = new ConnectionFactory
             {
                 HostName = rabbit.Host,
-                Port = rabbit.Port
+                Port = rabbit.Port,
+                UserName = rabbit.UserName ?? ConnectionFactory.DefaultUser,
+                Password = rabbit.Password ?? ConnectionFactory.DefaultPass
             };
 
             await using IConnection connection = await factory.CreateConnectionAsync(ct);
