@@ -8,7 +8,6 @@ using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
-using OtusWebAuction.BL.Users.Register;
 using OtusWebAuction.DB.Context;
 using OtusWebAuction.DB.Models;
 using OtusWebAuction.Domain.Enums;
@@ -35,7 +34,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.TestAuthUser authResponse = await AuthTestHelper.RegisterUserAsync(Factory, Client);
             CreateLotRequest request = new CreateLotRequest
             {
                 Name = "Золотые часы 19 век",
@@ -58,7 +57,7 @@ namespace OtusWebAuction.IntegrationTests
             Assert.Equal(request.Name, lot.Name);
             Assert.Equal(request.Description, lot.Description);
             Assert.Equal(categoryId, lot.CategoryId);
-            Assert.Equal(authResponse.User.Id, lot.SellerId);
+            Assert.Equal(authResponse.Id, lot.SellerId);
             Assert.Equal(request.StartPrice, lot.StartPrice);
             Assert.Equal(request.BuyoutPrice, lot.BuyoutPrice);
             Assert.Equal(request.MinStep, lot.MinStep);
@@ -73,7 +72,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.TestAuthUser authResponse = await AuthTestHelper.RegisterUserAsync(Factory, Client);
             CreateLotRequest request = new CreateLotRequest
             {
                 Name = "Черновик без выкупа",
@@ -92,7 +91,7 @@ namespace OtusWebAuction.IntegrationTests
             Assert.NotNull(lot);
             Assert.Equal(request.Name, lot.Name);
             Assert.Equal(categoryId, lot.CategoryId);
-            Assert.Equal(authResponse.User.Id, lot.SellerId);
+            Assert.Equal(authResponse.Id, lot.SellerId);
             Assert.Null(lot.BuyoutPrice);
             Assert.Equal(LotStatus.Draft, lot.Status);
         }
@@ -102,7 +101,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            await AuthTestHelper.RegisterUserAsync(Client);
+            await AuthTestHelper.RegisterUserAsync(Factory, Client);
 
             CreateLotRequest request = new CreateLotRequest
             {
@@ -124,7 +123,7 @@ namespace OtusWebAuction.IntegrationTests
         {
             int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
 
-            await AuthTestHelper.RegisterUserAsync(Client);
+            await AuthTestHelper.RegisterUserAsync(Factory, Client);
 
             CreateLotRequest createRequest = new CreateLotRequest
             {
@@ -155,15 +154,15 @@ namespace OtusWebAuction.IntegrationTests
         [Fact]
         public async Task FinishExpiredLots_ClosesOnlyExpiredActiveLots()
         {
-            AuthResponse authResponse = await AuthTestHelper.RegisterUserAsync(Client);
+            AuthTestHelper.TestAuthUser authResponse = await AuthTestHelper.RegisterUserAsync(Factory, Client);
             DateTime now = DateTime.UtcNow;
 
             await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
             AuctionDbContext dbContext = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
 
-            Lot expiredActive = CreateLot(authResponse.User.Id, LotStatus.Active, now.AddMinutes(-5), now);
-            Lot futureActive = CreateLot(authResponse.User.Id, LotStatus.Active, now.AddDays(2), now);
-            Lot expiredDraft = CreateLot(authResponse.User.Id, LotStatus.Draft, now.AddMinutes(-5), now);
+            Lot expiredActive = CreateLot(authResponse.Id, LotStatus.Active, now.AddMinutes(-5), now);
+            Lot futureActive = CreateLot(authResponse.Id, LotStatus.Active, now.AddDays(2), now);
+            Lot expiredDraft = CreateLot(authResponse.Id, LotStatus.Draft, now.AddMinutes(-5), now);
             dbContext.Lots.AddRange(expiredActive, futureActive, expiredDraft);
             await dbContext.SaveChangesAsync();
 

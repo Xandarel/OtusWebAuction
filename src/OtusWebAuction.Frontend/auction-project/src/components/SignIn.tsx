@@ -1,5 +1,5 @@
 import {type ChangeEvent, type SubmitEvent, useState} from 'react';
-import { apiFetch } from '../api.ts';
+import { apiFetch, readErrorMessage } from '../api.ts';
 import {isEmail} from './validation.ts';
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
@@ -56,11 +56,8 @@ function SignIn() {
                 }),
             });
             if (!response.ok) {
-                const message: unknown = await response.json().catch(() => null);
-                setState(prev => ({
-                    ...prev,
-                    error: typeof message === 'string' ? message : 'Не удалось Войти',
-                }));
+                const error = await readErrorMessage(response, 'Не удалось Войти');
+                setState(prev => ({ ...prev, error }));
                 return;
             }
             const body: { user: ProfileData } = await response.json();

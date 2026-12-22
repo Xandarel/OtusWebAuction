@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OtusWebAuction.BL\OtusWebAuction.BL.csproj" />
+    <ProjectReference Include="..\OtusWebAuction.Contracts\OtusWebAuction.Contracts.csproj" />
     <ProjectReference Include="..\OtusWebAuction.DB\OtusWebAuction.DB.csproj" />
     <ProjectReference Include="..\OtusWebAuction.RabbitMq.Consumer\OtusWebAuction.RabbitMq.Consumer.csproj" />
   </ItemGroup>

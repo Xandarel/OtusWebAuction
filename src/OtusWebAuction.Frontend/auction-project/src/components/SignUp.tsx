@@ -1,10 +1,11 @@
 import {type ChangeEvent, type SubmitEvent, useState} from 'react';
-import {apiFetch} from '../api.ts';
+import {apiFetch, readErrorMessage, readFieldErrors} from '../api.ts';
 import { isEmail } from './validation.ts';
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
 import {useNavigate} from 'react-router';
 import {useProfile, type ProfileData} from './ProfileProvider.tsx';
+import Alert from 'react-bootstrap/Alert';
 
 interface SignUpState {
     name: string;
@@ -14,6 +15,8 @@ interface SignUpState {
     error: string | null;
     emailError: string | null;
     passwordError: string | null;
+    nameError: string | null;
+    surnameError: string | null;
 }
 
 function SignUp() {
@@ -27,16 +30,18 @@ function SignUp() {
         error: null,
         emailError: null,
         passwordError: null,
+        nameError: null,
+        surnameError: null,
     });
 
     function handleChange(event: ChangeEvent<HTMLInputElement>) {
         const { name, value } = event.target;
         switch (name) {
             case 'name':
-                setState(prev => ({ ...prev, name: value }));
+                setState(prev => ({ ...prev, name: value, nameError: null }));
                 break;
             case 'surname':
-                setState(prev => ({ ...prev, surname: value }));
+                setState(prev => ({ ...prev, surname: value, surnameError: null }));
                 break;
             case 'email':
                 setState(prev => ({
@@ -67,8 +72,8 @@ function SignUp() {
         const passwordError = state.password.length < 8
             ? 'Пароль должен быть не короче 8 символов'
             : null;
+        setState(prev => ({ ...prev, error: null, nameError: null, surnameError: null, emailError, passwordError }));
         if (emailError !== null || passwordError !== null) {
-            setState(prev => ({ ...prev, emailError, passwordError }));
             return;
         }
 
@@ -83,11 +88,23 @@ function SignUp() {
                 }),
             });
             if (!response.ok) {
-                const message: unknown = await response.json().catch(() => null);
-                setState(prev => ({
-                    ...prev,
-                    error: typeof message === 'string' ? message : 'Не удалось зарегистрироваться',
-                }));
+                const fields = await readFieldErrors(response);
+                if (fields !== null) {
+                    const { name, surname, email, password } = fields;
+                    const known = name ?? surname ?? email ?? password;
+                    setState(prev => ({
+                        ...prev,
+                        nameError: name ?? null,
+                        surnameError: surname ?? null,
+                        emailError: email ?? null,
+                        passwordError: password ?? null,
+                        error: known === undefined ? 'Проверьте введённые данные' : null,
+                    }));
+                    return;
+                }
+
+                const error = await readErrorMessage(response, 'Не удалось зарегистрироваться');
+                setState(prev => ({ ...prev, error }));
                 return;
             }
             const body: { user: ProfileData } = await response.json();
@@ -102,7 +119,16 @@ function SignUp() {
         <Form noValidate onSubmit={handleSubmit}>
             <Form.Group className="mb-3" controlId="name">
                 <Form.Label>Name</Form.Label>
-                <Form.Control required name="name" type="text" value={state.name} onChange={handleChange} />
+                <Form.Control
+                    required
+                    name="name"
+                    type="text"
+                    value={state.name}
+                    onChange={handleChange}
+                    isInvalid={state.nameError !== null} />
+                <Form.Control.Feedback type="invalid">
+                    {state.nameError}
+                </Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="surname">
                 <Form.Label>Surname</Form.Label>
@@ -110,9 +136,12 @@ function SignUp() {
                     required
                     name="surname"
                     type="text"
-                    id="surname"
                     value={state.surname}
-                    onChange={handleChange} />
+                    onChange={handleChange}
+                    isInvalid={state.surnameError !== null} />
+                <Form.Control.Feedback type="invalid">
+                    {state.surnameError}
+                </Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="formBasicEmail">
                 <Form.Label>Email address</Form.Label>
@@ -145,6 +174,9 @@ function SignUp() {
                     {state.passwordError}
                 </Form.Control.Feedback>
             </Form.Group>
+            {state.error !== null && (
+                <Alert variant="danger">{state.error}</Alert>
+            )}
             <Button variant="primary" type="submit">
                 Submit
             </Button>

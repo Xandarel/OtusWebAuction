@@ -1,22 +1,20 @@
-﻿
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using OtusWebAuction.Background;
 using OtusWebAuction.BL.Bets;
 using OtusWebAuction.BL.Catrgory;
-using OtusWebAuction.BL.Interfaces;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.BL.Interfaces.Categories;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.BL.Lots;
-using OtusWebAuction.BL.Users;
+using OtusWebAuction.Contracts.Options;
+using OtusWebAuction.Contracts.Options.RabbitMQ;
 using OtusWebAuction.DB.DI;
 using OtusWebAuction.DB.Options;
 using OtusWebAuction.DB.Repositories;
-using OtusWebAuction.Domain.RabbitMQ.Option;
 using OtusWebAuction.Options;
 using OtusWebAuction.RabbitMq.Consumer;
 using OtusWebAuction.Security;
@@ -35,7 +33,6 @@ namespace OtusWebAuction
                 .ReadFrom.Configuration(context.Configuration)
                 .Enrich.FromLogContext());
 
-            // Add services to the container.
             builder.Host.ConfigureServices((context, services) =>
             {
                 services.AddControllers().AddJsonOptions(options =>
@@ -64,10 +61,9 @@ namespace OtusWebAuction
                 {
                     options.SwaggerDoc("v1", new OpenApiInfo
                     {
-                        Title = "Order Service API",
+                        Title = "Auction Service API",
                         Version = "v1",
-                        Description = "A REST API with Swagger for the Indotalent order service.",
-
+                        Description = "Лоты, ставки и категории аукциона."
                     });
 
                     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -77,62 +73,53 @@ namespace OtusWebAuction
                         BearerFormat = "JWT",
                         In = ParameterLocation.Header,
                         Name = "Authorization",
-                        Description = "JWT из Login или RegisterUser"
+                        Description = "JWT из Auth-сервиса (Login / RegisterUser)"
                     });
 
                     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                     {
                         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                     });
-
                 });
+
+                JwtOptions jwt = context.Configuration
+                    .GetSection(JwtOptions.SectionName)
+                    .Get<JwtOptions>()
+                    ?? throw new InvalidOperationException("Section 'Jwt' is missing.");
+                services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName);
 
                 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     .AddJwtBearer(options =>
                     {
-                        // JwtBearer валидирует токен через TokenHandlers (JsonWebTokenHandler);
-                        // SecurityTokenValidators используется только при UseSecurityTokenValidators = true,
-                        // поэтому очистка InboundClaimTypeMap у JwtSecurityTokenHandler здесь не работает.
-                        // MapInboundClaims = true по умолчанию превращает "sub" в ClaimTypes.NameIdentifier,
-                        // поэтому отключаем маппинг: claim'ы приходят с исходными именами (sub, email, Role).
                         options.MapInboundClaims = false;
 
                         options.TokenValidationParameters = new TokenValidationParameters
                         {
-                            // указывает, будет ли валидироваться издатель при валидации токена
                             ValidateIssuer = true,
-                            // строка, представляющая издателя
-                            ValidIssuer = AuthOptions.ISSUER,
-                            // будет ли валидироваться потребитель токена
+                            ValidIssuer = jwt.Issuer,
                             ValidateAudience = true,
-                            // установка потребителя токена
-                            ValidAudience = AuthOptions.AUDIENCE,
-                            // будет ли валидироваться время существования
+                            ValidAudience = jwt.Audience,
                             ValidateLifetime = true,
-                            // установка ключа безопасности
-                            IssuerSigningKey = AuthOptions.GetSymmetricSecurityKey(),
-                            // валидация ключа безопасности
+                            IssuerSigningKey = jwt.GetSymmetricSecurityKey(),
                             ValidateIssuerSigningKey = true,
-                            // роль
                             RoleClaimType = "Role"
                         };
 
                         options.Events = new JwtBearerEvents
                         {
-                            OnAuthenticationFailed = context =>
+                            OnAuthenticationFailed = authContext =>
                             {
-                                var logger = context.HttpContext.RequestServices
+                                var logger = authContext.HttpContext.RequestServices
                                     .GetRequiredService<ILoggerFactory>()
                                     .CreateLogger("JwtBearer");
-                                logger.LogWarning(context.Exception, "JWT отклонён для {Path}", context.Request.Path);
+                                logger.LogWarning(authContext.Exception, "JWT отклонён для {Path}", authContext.Request.Path);
                                 return Task.CompletedTask;
                             },
-                            OnMessageReceived = context =>
+                            OnMessageReceived = authContext =>
                             {
-                                // JWT может быть передан в заголовке Authorization или в куках
-                                if (context.Request.Cookies.TryGetValue("access_token", out string? token))
+                                if (authContext.Request.Cookies.TryGetValue("access_token", out string? token))
                                 {
-                                    context.Token = token;
+                                    authContext.Token = token;
                                 }
 
                                 return Task.CompletedTask;
@@ -142,15 +129,12 @@ namespace OtusWebAuction
 
                 services.AddTransient<IUserRepository, UserRepository>();
                 services.AddTransient<ICategoryRepository, CategoryRepository>();
-                services.AddTransient<IUserHandler, UserHandler>();
                 services.AddTransient<ICategoryHandler, CategoryHandler>();
                 services.AddTransient<ILotRepository, LotRepository>();
                 services.AddTransient<LotStateMachineHandler>();
                 services.AddTransient<ILotHandler, LotHandler>();
                 services.AddTransient<IBetRepository, BetRepository>();
                 services.AddTransient<IBetHandler, BetHandler>();
-                services.AddTransient<IPasswordHasher, UserPasswordHasher>();
-                services.AddTransient<JwtTokenFactory>();
                 services.AddOptions<PostgresOptions>().BindConfiguration(PostgresOptions.SectionName);
                 PostgresOptions postgres = context.Configuration
                     .GetSection(PostgresOptions.SectionName)
@@ -158,17 +142,16 @@ namespace OtusWebAuction
                     ?? throw new InvalidOperationException("Section 'Postgres' is missing.");
                 services.AddDatabase(postgres.BuildConnectionString());
 
-                services.AddTransient<LotStateMachineHandler>();
                 services.AddScoped<LotExpirationHandler>();
                 services.AddHostedService<LotExpirationBackgroundService>();
                 services.AddHostedService<BetConsumer>();
+                services.AddHostedService<UserRegisteredConsumer>();
                 services.AddOptions<LotExpirationOptions>().BindConfiguration(LotExpirationOptions.SectionName);
                 services.AddOptions<RabbitMQOption>().BindConfiguration(RabbitMQOption.SectionName);
             });
 
             WebApplication app = builder.Build();
 
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
@@ -198,9 +181,6 @@ namespace OtusWebAuction
             });
 
             app.UseHttpsRedirection();
-
-            // До аутентификации: preflight OPTIONS не несёт JWT, и его должен
-            // коротко замкнуть CORS, а не JwtBearer.
             app.UseCors(CorsSettings.PolicyName);
             app.UseMiddleware<CsrfCookieMiddleware>();
             app.UseAuthentication();
@@ -210,7 +190,7 @@ namespace OtusWebAuction
             app.UseSwagger();
             app.UseSwaggerUI(options =>
             {
-                options.SwaggerEndpoint("/swagger/v1/swagger.json", "Order Service v1");
+                options.SwaggerEndpoint("/swagger/v1/swagger.json", "Auction Service v1");
                 options.UseRequestInterceptor("""
                     function (request) {
                         request.headers["X-Requested-With"] = "fetch";

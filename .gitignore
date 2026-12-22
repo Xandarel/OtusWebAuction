@@ -70,6 +70,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Visual Studio user-specific project settings
+*.csproj.user
+
 # Editors
 .idea/
 .vscode/*
