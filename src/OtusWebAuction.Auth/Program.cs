@@ -1,5 +1,7 @@
 ﻿
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using OtusWebAuction.Auth.BL.Interfaces;
 using OtusWebAuction.Auth.BL.Users;
@@ -67,6 +69,49 @@ namespace OtusWebAuction.Auth
                     ?? throw new InvalidOperationException("Section 'Postgres' is missing.");
                 services.AddAuthDatabase(postgres.BuildConnectionString());
                 services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName);
+                JwtOptions jwt = context.Configuration
+                    .GetSection(JwtOptions.SectionName)
+                    .Get<JwtOptions>()
+                    ?? throw new InvalidOperationException("Section 'Jwt' is missing.");
+
+                services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                    .AddJwtBearer(options =>
+                    {
+                        options.MapInboundClaims = false;
+
+                        options.TokenValidationParameters = new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidIssuer = jwt.Issuer,
+                            ValidateAudience = true,
+                            ValidAudience = jwt.Audience,
+                            ValidateLifetime = true,
+                            IssuerSigningKey = jwt.GetSymmetricSecurityKey(),
+                            ValidateIssuerSigningKey = true,
+                            RoleClaimType = "Role"
+                        };
+
+                        options.Events = new JwtBearerEvents
+                        {
+                            OnAuthenticationFailed = authContext =>
+                            {
+                                var logger = authContext.HttpContext.RequestServices
+                                                    .GetRequiredService<ILoggerFactory>()
+                                                    .CreateLogger("JwtBearer");
+                                logger.LogWarning(authContext.Exception, "JWT отклонён для {Path}", authContext.Request.Path);
+                                return Task.CompletedTask;
+                            },
+                            OnMessageReceived = authContext =>
+                            {
+                                if (authContext.Request.Cookies.TryGetValue("access_token", out string? token))
+                                {
+                                    authContext.Token = token;
+                                }
+
+                                return Task.CompletedTask;
+                            }
+                        };
+                    });
             });
 
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -82,6 +127,7 @@ namespace OtusWebAuction.Auth
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
