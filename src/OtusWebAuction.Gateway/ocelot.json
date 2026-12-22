@@ -4,6 +4,58 @@
   },
   "Routes": [
     {
+      "UpstreamPathTemplate": "/User/Login",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/User/Login",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7150
+        }
+      ],
+      "Priority": 1
+    },
+    {
+      "UpstreamPathTemplate": "/User/RegisterUser",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/User/RegisterUser",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7150
+        }
+      ],
+      "Priority": 1
+    },
+    {
+      "UpstreamPathTemplate": "/User/Logout",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/User/Logout",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7150
+        }
+      ],
+      "Priority": 1
+    },
+    {
+      "UpstreamPathTemplate": "/Lot/GetLotsShowcase",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/Lot/GetLotsShowcase",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ],
+      "Priority": 1
+    },
+    {
       "UpstreamPathTemplate": "/User/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
       "DownstreamPathTemplate": "/User/{everything}",
@@ -13,7 +65,11 @@
           "Host": "localhost",
           "Port": 7150
         }
-      ]
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "Priority": 0
     },
     {
       "UpstreamPathTemplate": "/Bet/{everything}",
@@ -25,7 +81,11 @@
           "Host": "localhost",
           "Port": 7140
         }
-      ]
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "Priority": 0
     },
     {
       "UpstreamPathTemplate": "/Category/{everything}",
@@ -37,7 +97,11 @@
           "Host": "localhost",
           "Port": 7140
         }
-      ]
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "Priority": 0
     },
     {
       "UpstreamPathTemplate": "/Lot/{everything}",
@@ -49,7 +113,11 @@
           "Host": "localhost",
           "Port": 7140
         }
-      ]
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "Priority": 0
     },
     {
       "UpstreamPathTemplate": "/Category",
@@ -61,7 +129,11 @@
           "Host": "localhost",
           "Port": 7140
         }
-      ]
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "Priority": 0
     }
   ]
 }
