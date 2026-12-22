@@ -1,3 +1,5 @@
+export type FieldErrors = Record<string, string>;
+
 function apiBaseUrl(): string {
     const configured = import.meta.env.VITE_API_BASE_URL;
     if (!configured) {
@@ -21,6 +23,24 @@ export async function readErrorMessage(response: Response, fallback: string): Pr
 
     const message = await response.text();
     return message.trim() !== '' ? message : fallback;
+}
+
+export async function readFieldErrors(response: Response): Promise<FieldErrors | null> {
+    const isProblem = response.headers.get('Content-Type')?.startsWith('application/problem+json') ?? false;
+    if (response.status !== 400 || !isProblem) {
+        return null;
+    }
+
+    const body: { errors?: Record<string, string[]> } = await response.json();
+    if (!body.errors) {
+        return null;
+    }
+
+    // Бэкенд присылает "Email", а поля формы называются "email".
+    return Object.fromEntries(
+        Object.entries(body.errors).map(([key, messages]) =>
+            [key.charAt(0).toLowerCase() + key.slice(1), messages.join(' ')]),
+    );
 }
 
 export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
