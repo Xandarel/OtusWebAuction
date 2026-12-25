@@ -7,6 +7,8 @@ namespace OtusWebAuction.IntegrationTests
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.DependencyInjection.Extensions;
     using Npgsql;
+    using OtusWebAuction.BL.Interfaces.S3;
+    using OtusWebAuction.IntegrationTests.Infrastructure;
     using OtusWebAuction.RabbitMq.Consumer;
 
     public class AuctionWebApplicationFactory : WebApplicationFactory<Program>
@@ -64,6 +66,8 @@ namespace OtusWebAuction.IntegrationTests
             {
                 RemoveHostedService<BetConsumer>(services);
                 RemoveHostedService<UserRegisteredConsumer>(services);
+                services.RemoveAll<IObjectStorage>();
+                services.AddSingleton<IObjectStorage, InMemoryObjectStorage>();
             });
         }
 
