@@ -74,6 +74,34 @@ services:
       retries: 3
       start_period: 40s
 
+  garage:
+    image: dxflrs/garage:${GR_VER}
+    container_name: garage
+    hostname: garage
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    ports:
+      - "${PORT_API}:3900"
+      - "${PORT_RPC}:3901"
+      - "${PORT_ADM}:3903"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - ./garage/data:/var/lib/garage
+    environment:
+      TZ: ${TIMEZONE}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?Задайте GARAGE_RPC_SECRET в docker/.env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?Задайте GARAGE_ADMIN_TOKEN в docker/.env}
+      GARAGE_METRICS_TOKEN: ${GARAGE_METRICS_TOKEN:?Задайте GARAGE_METRICS_TOKEN в docker/.env}
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY:?Задайте GARAGE_DEFAULT_ACCESS_KEY в docker/.env}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_DEFAULT_SECRET_KEY:?Задайте GARAGE_DEFAULT_SECRET_KEY в docker/.env}
+      GARAGE_DEFAULT_BUCKET: ${GARAGE_DEFAULT_BUCKET:-lot-images}
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   postgres_sql_data:
     external: true
