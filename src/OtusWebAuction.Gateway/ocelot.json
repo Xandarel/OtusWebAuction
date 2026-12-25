@@ -57,6 +57,32 @@
       "Priority": 1
     },
     {
+      "UpstreamPathTemplate": "/Lot/GetLot/{id}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/Lot/GetLot/{id}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ],
+      "Priority": 1
+    },
+    {
+      "UpstreamPathTemplate": "/Lot/GetImage/{imageId}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/Lot/GetImage/{imageId}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7140
+        }
+      ],
+      "Priority": 1
+    },
+    {
       "UpstreamPathTemplate": "/User/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "PUT", "DELETE" ],
       "DownstreamPathTemplate": "/User/{everything}",
