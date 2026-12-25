@@ -27,5 +27,10 @@
         /// Дата окончания торгов
         /// </summary>
         public DateTime? EndAt { get; set; }
+
+        /// <summary>
+        /// Изображения лота
+        /// </summary>
+        public List<LotImageRequest>? Images { get; set; }
     }
 }
