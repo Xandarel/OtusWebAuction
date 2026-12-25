@@ -27,5 +27,12 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         Task<int> ChangeLotStatusFrom(long lotId, LotStatus requiredStatus, LotStatus newStatus, CancellationToken ct);
         Task<IEnumerable<long>> GetLotIdsByStatus(LotStatus status, DateTime date, CancellationToken ct);
         Task<LotShowCaseResponce> GetLotsShowcaseAsync(int page, int pageSize, CancellationToken ct);
+        Task<int> CountImagesAsync(long lotId, CancellationToken ct);
+        Task<bool> HasCoverAsync(long lotId, CancellationToken ct);
+        Task<IReadOnlyList<string>> GetImageObjectKeysAsync(long lotId, CancellationToken ct);
+        Task<LotDto?> AddImagesAsync(long lotId, IReadOnlyList<NewLotImage> images, CancellationToken ct);
+        Task<LotDto?> SetCoverImageAsync(long lotId, long imageId, CancellationToken ct);
+        Task<string?> DeleteImageAsync(long lotId, long imageId, CancellationToken ct);
+        Task<LotImageAccessDto?> GetImageAccessAsync(long imageId, CancellationToken ct);
     }
 }

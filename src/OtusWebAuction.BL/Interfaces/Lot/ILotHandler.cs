@@ -9,7 +9,11 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         Task<LotResultDto> ApproveModerate(long id, CancellationToken ct);
         Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct);
         Task<LotResultDto> DeleteLot(long id, Guid sellerId, CancellationToken ct);
-        Task<LotResultDto> GetLot(long id, CancellationToken ct);
+        Task<LotResultDto> GetLot(long id, Guid? viewerId, CancellationToken ct);
+        Task<LotResultDto> UploadImages(long lotId, IReadOnlyList<LotImageUpload> files, int? coverIndex, Guid sellerId, CancellationToken ct);
+        Task<LotResultDto> SetCoverImage(long lotId, long imageId, Guid sellerId, CancellationToken ct);
+        Task<LotResultDto> DeleteImage(long lotId, long imageId, Guid sellerId, CancellationToken ct);
+        Task<LotImageFileResult> GetImage(long imageId, Guid? viewerId, CancellationToken ct);
         Task<LotShowCaseResponce> GetLotsShowcase(int page, int pageSize, CancellationToken ct);
         Task<LotResultDto> RejectLot(long id, CancellationToken ct);
         Task<LotResultDto> SendToModerate(long id, Guid sellerId, CancellationToken ct);

@@ -2,6 +2,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using OtusWebAuction.Background;
@@ -37,8 +38,18 @@ namespace OtusWebAuction
                 .ReadFrom.Configuration(context.Configuration)
                 .Enrich.FromLogContext());
 
+            const long maxImageUploadBytes = 52_428_800;
+            builder.WebHost.ConfigureKestrel(server =>
+            {
+                server.Limits.MaxRequestBodySize = maxImageUploadBytes;
+            });
+
             builder.Host.ConfigureServices((context, services) =>
             {
+                services.Configure<FormOptions>(options =>
+                {
+                    options.MultipartBodyLengthLimit = maxImageUploadBytes;
+                });
                 services.AddControllers().AddJsonOptions(options =>
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

@@ -71,6 +71,10 @@ namespace OtusWebAuction.DB.Repositories
                 return false;
             }
 
+            List<LotImage> images = await dbContext.LotImages
+                .Where(image => image.LotId == id)
+                .ToListAsync(ct);
+            dbContext.LotImages.RemoveRange(images);
             lot.DeleteDate = DateTime.UtcNow;
             lot.LastUpdatedDate = DateTime.UtcNow;
             lot.Status = LotStatus.Deleted;
@@ -169,6 +173,151 @@ namespace OtusWebAuction.DB.Repositories
                 .Where(x => x.Status == status && x.EndAt < date)
                 .Select(x => x.Id)
                 .ToListAsync(ct);
+        }
+
+        public Task<int> CountImagesAsync(long lotId, CancellationToken ct) =>
+            dbContext.LotImages.CountAsync(image => image.LotId == lotId, ct);
+
+        public Task<bool> HasCoverAsync(long lotId, CancellationToken ct) =>
+            dbContext.LotImages.AnyAsync(image => image.LotId == lotId && image.IsCover, ct);
+
+        public async Task<IReadOnlyList<string>> GetImageObjectKeysAsync(long lotId, CancellationToken ct) =>
+            await dbContext.LotImages
+                .AsNoTracking()
+                .Where(image => image.LotId == lotId)
+                .Select(image => image.ObjectKey)
+                .ToListAsync(ct);
+
+        public async Task<LotDto?> AddImagesAsync(long lotId, IReadOnlyList<NewLotImage> images, CancellationToken ct)
+        {
+            Lot? lot = await dbContext.Lots
+                .Include(x => x.Images)
+                .FirstOrDefaultAsync(x => x.Id == lotId, ct);
+            if (lot is null)
+            {
+                return null;
+            }
+
+            int sortOrder = lot.Images is { Count: > 0 }
+                ? lot.Images.Max(image => image.SortOrder) + 1
+                : 0;
+            DateTime now = DateTime.UtcNow;
+            List<LotImage> created = [];
+            foreach (NewLotImage image in images)
+            {
+                LotImage entity = new()
+                {
+                    LotId = lotId,
+                    ObjectKey = image.ObjectKey,
+                    ContentType = image.ContentType,
+                    IsCover = false,
+                    SortOrder = sortOrder++,
+                    CreatedDate = now
+                };
+                dbContext.LotImages.Add(entity);
+                created.Add(entity);
+            }
+
+            await dbContext.SaveChangesAsync(ct);
+
+            NewLotImage? cover = images.FirstOrDefault(image => image.IsCover);
+            if (cover is not null)
+            {
+                LotImage coverEntity = created[images.ToList().IndexOf(cover)];
+                await SetCoverAsync(lotId, coverEntity.Id, ct);
+            }
+
+            return await GetByIdAsync(lotId, ct);
+        }
+
+        public async Task<LotDto?> SetCoverImageAsync(long lotId, long imageId, CancellationToken ct)
+        {
+            bool updated = await SetCoverAsync(lotId, imageId, ct);
+            if (!updated)
+            {
+                return null;
+            }
+
+            return await GetByIdAsync(lotId, ct);
+        }
+
+        public async Task<string?> DeleteImageAsync(long lotId, long imageId, CancellationToken ct)
+        {
+            List<LotImage> images = await dbContext.LotImages
+                .Where(image => image.LotId == lotId)
+                .OrderBy(image => image.SortOrder)
+                .ThenBy(image => image.Id)
+                .ToListAsync(ct);
+            LotImage? image = images.FirstOrDefault(item => item.Id == imageId);
+            if (image is null)
+            {
+                return null;
+            }
+
+            bool wasCover = image.IsCover;
+            string objectKey = image.ObjectKey;
+            dbContext.LotImages.Remove(image);
+            await dbContext.SaveChangesAsync(ct);
+
+            if (wasCover)
+            {
+                LotImage? next = images.FirstOrDefault(item => item.Id != imageId);
+                if (next is not null)
+                {
+                    next.IsCover = true;
+                    await dbContext.SaveChangesAsync(ct);
+                }
+            }
+
+            return objectKey;
+        }
+
+        public async Task<LotImageAccessDto?> GetImageAccessAsync(long imageId, CancellationToken ct)
+        {
+            LotImage? image = await dbContext.LotImages
+                .AsNoTracking()
+                .Include(item => item.Lot)
+                .FirstOrDefaultAsync(item => item.Id == imageId, ct);
+            if (image?.Lot is null)
+            {
+                return null;
+            }
+
+            return new LotImageAccessDto
+            {
+                ObjectKey = image.ObjectKey,
+                ContentType = image.ContentType,
+                IsCover = image.IsCover,
+                LotStatus = image.Lot.Status,
+                ModerationStatus = image.Lot.ModerationStatus,
+                SellerId = image.Lot.SellerId
+            };
+        }
+
+        private async Task<bool> SetCoverAsync(long lotId, long imageId, CancellationToken ct)
+        {
+            LotImage? image = await dbContext.LotImages
+                .FirstOrDefaultAsync(item => item.LotId == lotId && item.Id == imageId, ct);
+            if (image is null)
+            {
+                return false;
+            }
+
+            await dbContext.LotImages
+                .Where(item => item.LotId == lotId && item.IsCover)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsCover, false), ct);
+            dbContext.ChangeTracker.Clear();
+
+            LotImage? current = await dbContext.LotImages
+                .FirstOrDefaultAsync(item => item.LotId == lotId && item.Id == imageId, ct);
+            if (current is null)
+            {
+                return false;
+            }
+
+            current.IsCover = true;
+            await dbContext.SaveChangesAsync(ct);
+            return true;
         }
 
         public async Task<LotShowCaseResponce> GetLotsShowcaseAsync(int page, int pageSize, CancellationToken ct)
