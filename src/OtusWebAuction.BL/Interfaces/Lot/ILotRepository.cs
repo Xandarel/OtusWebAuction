@@ -10,6 +10,14 @@ namespace OtusWebAuction.BL.Interfaces.Lot
         Task<LotDto?> GetByIdAsync(long id, CancellationToken ct);
         Task<bool> ExistsAsync(long id, CancellationToken ct);
         Task<LotDto> CreateLotAsync(CreateLotRequest request, Guid sellerId, LotStatus initialStatus, CancellationToken ct);
+
+        /// <summary>
+        /// Выполняет действие в транзакции БД и фиксирует её, только если <paramref name="shouldCommit"/> вернул true.
+        /// </summary>
+        Task<TResult> ExecuteInTransactionAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> action,
+            Func<TResult, bool> shouldCommit,
+            CancellationToken ct);
         Task<LotDto?> UpdateLotAsync(long id, UpdateLotRequest request, CancellationToken ct);
         Task<bool> DeleteLotAsync(long id, CancellationToken ct);
         Task<LotDto?> SendToModerateAsync(long id, CancellationToken ct);

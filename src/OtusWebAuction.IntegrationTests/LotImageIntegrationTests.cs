@@ -4,9 +4,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
 using OtusWebAuction.BL.Lots.Responce;
+using OtusWebAuction.DB.Context;
+using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.IntegrationTests.Infrastructure;
 
 namespace OtusWebAuction.IntegrationTests
@@ -24,6 +28,62 @@ namespace OtusWebAuction.IntegrationTests
         public LotImageIntegrationTests(PostgresContainerFixture postgresContainerFixture)
             : base(postgresContainerFixture)
         {
+        }
+
+        [Fact]
+        public async Task CreateLot_WithImages_CreatesLotAndCoverTogether()
+        {
+            int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
+            await AuthTestHelper.RegisterUserAsync(Factory, Client);
+
+            using MultipartFormDataContent form = CreateJpegForm(fileCount: 2, coverIndex: 1);
+            form.Add(new StringContent("Лот с картинками"), "name");
+            form.Add(new StringContent(categoryId.ToString()), "categoryId");
+            form.Add(new StringContent("100"), "startPrice");
+            form.Add(new StringContent("500"), "buyoutPrice");
+            form.Add(new StringContent("10"), "minStep");
+            form.Add(new StringContent(DateTime.UtcNow.AddDays(7).ToString("O")), "endAt");
+
+            HttpResponseMessage response = await Client.PostAsync("/Lot/CreateLot", form);
+            string payload = await response.Content.ReadAsStringAsync();
+
+            Assert.True(response.StatusCode == HttpStatusCode.Created, payload);
+
+            LotDto? lot = JsonSerializer.Deserialize<LotDto>(payload, _jsonOptions);
+            Assert.NotNull(lot);
+            Assert.Equal(LotStatus.Active, lot.Status);
+            Assert.Equal(2, lot.Images.Count);
+            LotImageDto cover = Assert.Single(lot.Images, image => image.IsCover);
+            Assert.Equal(1, cover.SortOrder);
+            Assert.Equal($"/Lot/GetImage/{cover.Id}", lot.CoverImageUrl);
+        }
+
+        [Fact]
+        public async Task CreateLot_WithUnsupportedImage_DoesNotCreateLot()
+        {
+            int categoryId = await DatabaseTestHelper.EnsureTestCategoryAsync(Factory);
+            await AuthTestHelper.RegisterUserAsync(Factory, Client);
+
+            using MultipartFormDataContent form = new();
+            form.Add(new StringContent("Лот с плохим файлом"), "name");
+            form.Add(new StringContent(categoryId.ToString()), "categoryId");
+            form.Add(new StringContent("100"), "startPrice");
+            form.Add(new StringContent("500"), "buyoutPrice");
+            form.Add(new StringContent("10"), "minStep");
+            form.Add(new StringContent(DateTime.UtcNow.AddDays(7).ToString("O")), "endAt");
+            ByteArrayContent file = new("not-an-image"u8.ToArray());
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "files", "document.pdf");
+            form.Add(new StringContent("0"), "coverIndex");
+
+            HttpResponseMessage response = await Client.PostAsync("/Lot/CreateLot", form);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+            await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
+            AuctionDbContext dbContext = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
+            bool exists = await dbContext.Lots.AnyAsync(lot => lot.Name == "Лот с плохим файлом");
+            Assert.False(exists);
         }
 
         [Fact]

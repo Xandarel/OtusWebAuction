@@ -22,6 +22,7 @@ namespace OtusWebAuction.Controllers
         /// <returns>данные о созданном лоте</returns>
         [Authorize]
         [HttpPost("CreateLot")]
+        [Consumes("application/json")]
         public async Task<ActionResult<LotDto>> CreateLot(CreateLotRequest request, CancellationToken ct)
         {
             if (User.GetUserId() is not { } sellerId)
@@ -30,12 +31,57 @@ namespace OtusWebAuction.Controllers
                 return Unauthorized();
             }
 
-            LotResultDto result = await lotHandler.CreateLot(request, sellerId, ct);
+            LotResultDto result = await lotHandler.CreateLot(request, [], null, sellerId, ct);
             return result.Status switch
             {
                 LotResultStatus.Created => StatusCode(StatusCodes.Status201Created, result.Response),
                 _ => ToError(result)
             };
+        }
+
+        /// <summary>
+        /// Создать лот вместе с изображениями. Лот, обложка и публикация сохраняются одной операцией.
+        /// </summary>
+        /// <param name="request">данные лота</param>
+        /// <param name="files">файлы изображений</param>
+        /// <param name="coverIndex">индекс файла в files, который станет обложкой</param>
+        /// <param name="ct">токен отмены</param>
+        /// <returns>данные созданного лота</returns>
+        [Authorize]
+        [HttpPost("CreateLot")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(52_428_800)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 52_428_800)]
+        public async Task<ActionResult<LotDto>> CreateLotWithImages(
+            [FromForm] CreateLotRequest request,
+            [FromForm] List<IFormFile>? files,
+            [FromForm] int? coverIndex,
+            CancellationToken ct)
+        {
+            if (User.GetUserId() is not { } sellerId)
+            {
+                logger.LogWarning("CreateLot отклонён: в токене нет корректного sub");
+                return Unauthorized();
+            }
+
+            List<Stream> streams = [];
+            try
+            {
+                List<LotImageUpload> uploads = MapUploads(files, streams);
+                LotResultDto result = await lotHandler.CreateLot(request, uploads, coverIndex, sellerId, ct);
+                return result.Status switch
+                {
+                    LotResultStatus.Created => StatusCode(StatusCodes.Status201Created, result.Response),
+                    _ => ToError(result)
+                };
+            }
+            finally
+            {
+                foreach (Stream stream in streams)
+                {
+                    await stream.DisposeAsync();
+                }
+            }
         }
 
         /// <summary>
@@ -192,18 +238,7 @@ namespace OtusWebAuction.Controllers
             List<Stream> streams = [];
             try
             {
-                List<LotImageUpload> uploads = [];
-                foreach (IFormFile file in files ?? [])
-                {
-                    Stream stream = file.OpenReadStream();
-                    streams.Add(stream);
-                    uploads.Add(new LotImageUpload
-                    {
-                        Content = stream,
-                        ContentType = file.ContentType ?? string.Empty,
-                        Length = file.Length
-                    });
-                }
+                List<LotImageUpload> uploads = MapUploads(files, streams);
 
                 LotResultDto result = await lotHandler.UploadImages(lotId, uploads, coverIndex, sellerId, ct);
 
@@ -315,6 +350,24 @@ namespace OtusWebAuction.Controllers
                 LotResultStatus.Rejected => Ok(result.Response),
                 _ => ToError(result)
             };
+        }
+
+        private static List<LotImageUpload> MapUploads(List<IFormFile>? files, List<Stream> streams)
+        {
+            List<LotImageUpload> uploads = [];
+            foreach (IFormFile file in files ?? [])
+            {
+                Stream stream = file.OpenReadStream();
+                streams.Add(stream);
+                uploads.Add(new LotImageUpload
+                {
+                    Content = stream,
+                    ContentType = file.ContentType ?? string.Empty,
+                    Length = file.Length
+                });
+            }
+
+            return uploads;
         }
 
         private ObjectResult ToError(LotResultDto result) => result.Status switch

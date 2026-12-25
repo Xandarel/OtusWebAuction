@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
@@ -43,6 +44,40 @@ namespace OtusWebAuction.DB.Repositories
             await dbContext.SaveChangesAsync(ct);
 
             return LotMapper.ToLotDto(lot);
+        }
+
+        public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> action,
+            Func<TResult, bool> shouldCommit,
+            CancellationToken ct)
+        {
+            IExecutionStrategy strategy = dbContext.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                dbContext.ChangeTracker.Clear();
+                await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(ct);
+                try
+                {
+                    TResult result = await action(ct);
+                    if (shouldCommit(result))
+                    {
+                        await transaction.CommitAsync(ct);
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync(ct);
+                        dbContext.ChangeTracker.Clear();
+                    }
+
+                    return result;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync(ct);
+                    dbContext.ChangeTracker.Clear();
+                    throw;
+                }
+            });
         }
 
         public async Task<LotDto?> UpdateLotAsync(long id, UpdateLotRequest request, CancellationToken ct)

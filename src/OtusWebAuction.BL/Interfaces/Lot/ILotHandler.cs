@@ -7,7 +7,12 @@ namespace OtusWebAuction.BL.Interfaces.Lot
     public interface ILotHandler
     {
         Task<LotResultDto> ApproveModerate(long id, CancellationToken ct);
-        Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct);
+        Task<LotResultDto> CreateLot(
+            CreateLotRequest request,
+            IReadOnlyList<LotImageUpload> files,
+            int? coverIndex,
+            Guid sellerId,
+            CancellationToken ct);
         Task<LotResultDto> DeleteLot(long id, Guid sellerId, CancellationToken ct);
         Task<LotResultDto> GetLot(long id, Guid? viewerId, CancellationToken ct);
         Task<LotResultDto> UploadImages(long lotId, IReadOnlyList<LotImageUpload> files, int? coverIndex, Guid sellerId, CancellationToken ct);

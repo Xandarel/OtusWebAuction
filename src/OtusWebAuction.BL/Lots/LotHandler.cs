@@ -52,7 +52,12 @@ namespace OtusWebAuction.BL.Lots
             };
         }
 
-        public async Task<LotResultDto> CreateLot(CreateLotRequest request, Guid sellerId, CancellationToken ct)
+        public async Task<LotResultDto> CreateLot(
+            CreateLotRequest request,
+            IReadOnlyList<LotImageUpload> files,
+            int? coverIndex,
+            Guid sellerId,
+            CancellationToken ct)
         {
             PriceCheck prices = ValidateForCreate(
                 request.StartPrice,
@@ -88,35 +93,87 @@ namespace OtusWebAuction.BL.Lots
                 };
             }
 
-            await userRepository.EnsureExistsAsync(sellerId, ct);
-
-            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, ct);
-            if (prices.CanActivate)
+            string? imageError = ValidateNewImages(files, coverIndex, existingCount: 0, hasCover: false, requireFiles: false);
+            if (imageError is not null)
             {
-                LotStatus? published = await stateMachine.Publish(lot.Id, ct);
-                if (published == LotStatus.Active)
-                {
-                    lot.Status = published.Value;
-                }
-                else
-                {
-                    logger.LogWarning(
-                        "Лот {lotId} оставлен черновиком: переход в Published не подтверждён",
-                        lot.Id);
-                }
+                logger.LogWarning("CreateLot отклонён: некорректные изображения от пользователя {userId}: {error}", sellerId, imageError);
+                return Invalid(imageError);
             }
 
-            logger.LogInformation(
-                "Лот {lotId} создан пользователем {userId} в статусе {status}",
-                lot.Id,
-                sellerId,
-                lot.Status);
+            await userRepository.EnsureExistsAsync(sellerId, ct);
 
-            return new LotResultDto
+            List<string> uploadedKeys = [];
+            try
             {
-                Status = LotResultStatus.Created,
-                Response = lot
-            };
+                LotResultDto result = await lotRepository.ExecuteInTransactionAsync(
+                    async innerCt =>
+                    {
+                        try
+                        {
+                            LotDto lot = await lotRepository.CreateLotAsync(request, sellerId, stateMachine.InitialStatus, innerCt);
+                            if (files.Count > 0)
+                            {
+                                List<NewLotImage> images = await PutLotImagesAsync(lot.Id, files, coverIndex, uploadedKeys, innerCt);
+                                LotDto? withImages = await lotRepository.AddImagesAsync(lot.Id, images, innerCt);
+                                if (withImages is null)
+                                {
+                                    return NotFound(lot.Id);
+                                }
+
+                                lot = withImages;
+                            }
+
+                            if (prices.CanActivate)
+                            {
+                                LotStatus? published = await stateMachine.Publish(lot.Id, innerCt);
+                                if (published != LotStatus.Active)
+                                {
+                                    logger.LogWarning("CreateLot отклонён: лот {lotId} не удалось опубликовать", lot.Id);
+                                    return Invalid("Не удалось опубликовать лот.");
+                                }
+                            }
+
+                            LotDto? created = await lotRepository.GetByIdAsync(lot.Id, innerCt);
+                            if (created is null)
+                            {
+                                return NotFound(lot.Id);
+                            }
+
+                            logger.LogInformation(
+                                "Лот {lotId} создан пользователем {userId} в статусе {status}",
+                                created.Id,
+                                sellerId,
+                                created.Status);
+
+                            return new LotResultDto
+                            {
+                                Status = LotResultStatus.Created,
+                                Response = created
+                            };
+                        }
+                        catch
+                        {
+                            await DeleteStoredObjectsAsync(uploadedKeys, CancellationToken.None);
+                            uploadedKeys.Clear();
+                            throw;
+                        }
+                    },
+                    static result => result.Status == LotResultStatus.Created,
+                    ct);
+
+                if (result.Status != LotResultStatus.Created)
+                {
+                    await DeleteStoredObjectsAsync(uploadedKeys, ct);
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Не удалось атомарно создать лот пользователя {userId}", sellerId);
+                await DeleteStoredObjectsAsync(uploadedKeys, ct);
+                throw;
+            }
         }
 
         public async Task<LotResultDto> UpdateLot(long id, UpdateLotRequest request, Guid sellerId, CancellationToken ct)
@@ -400,61 +457,18 @@ namespace OtusWebAuction.BL.Lots
                 return NotOwner("Загружать изображения может только продавец лота.");
             }
 
-            if (files.Count == 0)
-            {
-                return Invalid("Выберите хотя бы одно изображение.");
-            }
-
             int existingCount = await lotRepository.CountImagesAsync(lotId, ct);
-            if (existingCount + files.Count > _maxImagesPerLot)
-            {
-                return Invalid($"У лота может быть не больше {_maxImagesPerLot} изображений.");
-            }
-
             bool hasCover = await lotRepository.HasCoverAsync(lotId, ct);
-            if (!hasCover && coverIndex is null)
+            string? imageError = ValidateNewImages(files, coverIndex, existingCount, hasCover, requireFiles: true);
+            if (imageError is not null)
             {
-                return Invalid("Укажите обложку в поле coverIndex.");
-            }
-
-            if (coverIndex is int index && (index < 0 || index >= files.Count))
-            {
-                return Invalid("coverIndex указывает на файл вне загружаемого списка.");
-            }
-
-            for (int i = 0; i < files.Count; i++)
-            {
-                LotImageUpload file = files[i];
-                if (!_allowedImageTypes.ContainsKey(file.ContentType))
-                {
-                    return Invalid("Можно загружать только изображения JPEG, PNG и WebP.");
-                }
-
-                if (file.Length <= 0 || file.Length > _maxImageBytes)
-                {
-                    return Invalid("Размер изображения должен быть больше 0 и не больше 5 МБ.");
-                }
+                return Invalid(imageError);
             }
 
             List<string> uploadedKeys = [];
-            List<NewLotImage> images = [];
             try
             {
-                for (int i = 0; i < files.Count; i++)
-                {
-                    LotImageUpload file = files[i];
-                    string extension = _allowedImageTypes[file.ContentType];
-                    string objectKey = $"lots/{lotId}/{Guid.NewGuid():N}{extension}";
-                    await objectStorage.PutAsync(objectKey, file.Content, NormalizeContentType(file.ContentType), ct);
-                    uploadedKeys.Add(objectKey);
-                    images.Add(new NewLotImage
-                    {
-                        ObjectKey = objectKey,
-                        ContentType = NormalizeContentType(file.ContentType),
-                        IsCover = coverIndex == i
-                    });
-                }
-
+                List<NewLotImage> images = await PutLotImagesAsync(lotId, files, coverIndex, uploadedKeys, ct);
                 LotDto? updated = await lotRepository.AddImagesAsync(lotId, images, ct);
                 if (updated is null)
                 {
@@ -587,6 +601,80 @@ namespace OtusWebAuction.BL.Lots
         private static bool CanViewLot(LotDto lot, Guid? viewerId) =>
             (lot.Status == LotStatus.Active && lot.ModerationStatus == ModerationStatus.Approved)
             || lot.SellerId == viewerId;
+
+        private string? ValidateNewImages(
+            IReadOnlyList<LotImageUpload> files,
+            int? coverIndex,
+            int existingCount,
+            bool hasCover,
+            bool requireFiles)
+        {
+            if (files.Count == 0)
+            {
+                return requireFiles ? "Выберите хотя бы одно изображение." : null;
+            }
+
+            if (existingCount + files.Count > _maxImagesPerLot)
+            {
+                return $"У лота может быть не больше {_maxImagesPerLot} изображений.";
+            }
+
+            if (!hasCover && coverIndex is null)
+            {
+                return "Укажите обложку в поле coverIndex.";
+            }
+
+            if (coverIndex is int index && (index < 0 || index >= files.Count))
+            {
+                return "coverIndex указывает на файл вне загружаемого списка.";
+            }
+
+            foreach (LotImageUpload file in files)
+            {
+                if (!_allowedImageTypes.ContainsKey(file.ContentType))
+                {
+                    return "Можно загружать только изображения JPEG, PNG и WebP.";
+                }
+
+                if (file.Length <= 0 || file.Length > _maxImageBytes)
+                {
+                    return "Размер изображения должен быть больше 0 и не больше 5 МБ.";
+                }
+            }
+
+            return null;
+        }
+
+        private async Task<List<NewLotImage>> PutLotImagesAsync(
+            long lotId,
+            IReadOnlyList<LotImageUpload> files,
+            int? coverIndex,
+            List<string> uploadedKeys,
+            CancellationToken ct)
+        {
+            List<NewLotImage> images = [];
+            for (int i = 0; i < files.Count; i++)
+            {
+                LotImageUpload file = files[i];
+                if (file.Content.CanSeek)
+                {
+                    file.Content.Position = 0;
+                }
+
+                string extension = _allowedImageTypes[file.ContentType];
+                string objectKey = $"lots/{lotId}/{Guid.NewGuid():N}{extension}";
+                await objectStorage.PutAsync(objectKey, file.Content, NormalizeContentType(file.ContentType), ct);
+                uploadedKeys.Add(objectKey);
+                images.Add(new NewLotImage
+                {
+                    ObjectKey = objectKey,
+                    ContentType = NormalizeContentType(file.ContentType),
+                    IsCover = coverIndex == i
+                });
+            }
+
+            return images;
+        }
 
         private static string NormalizeContentType(string contentType) =>
             contentType.Equals("image/jpg", StringComparison.OrdinalIgnoreCase) ? "image/jpeg" : contentType;
