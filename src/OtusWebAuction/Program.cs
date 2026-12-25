@@ -148,6 +148,7 @@ namespace OtusWebAuction
                 services.AddHostedService<UserRegisteredConsumer>();
                 services.AddOptions<LotExpirationOptions>().BindConfiguration(LotExpirationOptions.SectionName);
                 services.AddOptions<RabbitMQOption>().BindConfiguration(RabbitMQOption.SectionName);
+                services.AddOptions<S3Options>().BindConfiguration(S3Options.SectionName);
             });
 
             WebApplication app = builder.Build();

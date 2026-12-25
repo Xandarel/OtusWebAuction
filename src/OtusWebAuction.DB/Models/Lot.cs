@@ -95,5 +95,6 @@ namespace OtusWebAuction.DB.Models
         public virtual List<Bet>? Bets { get; init; }
 
         public virtual List<LotStateHistory>? LotStateHistories { get; init; }
+        public virtual List<LotImage>? Images { get; init; }
     }
 }

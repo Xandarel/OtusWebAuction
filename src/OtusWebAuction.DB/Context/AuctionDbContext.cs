@@ -25,6 +25,11 @@ namespace OtusWebAuction.DB.Context
         /// </summary>
         public DbSet<Bet> Bets { get; set; }
 
+        /// <summary>
+        /// Изображения лота
+        /// </summary>
+        public DbSet<LotImage> LotImages { get; set; }
+
         public AuctionDbContext(DbContextOptions<AuctionDbContext> options)
             : base(options)
         {

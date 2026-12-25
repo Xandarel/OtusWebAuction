@@ -33,8 +33,8 @@ namespace OtusWebAuction.DB.Configurations
             builder.HasQueryFilter(x => x.DeleteDate == null);
 
             builder.HasIndex(x => x.EndAt)
-    .HasDatabaseName("IX_Lots_EndAt_Active")
-    .HasFilter("\"Status\" = 10 AND \"EndAt\" IS NOT NULL AND \"DeleteDate\" IS NULL");
+                .HasDatabaseName("IX_Lots_EndAt_Active")
+                .HasFilter("\"Status\" = 10 AND \"EndAt\" IS NOT NULL AND \"DeleteDate\" IS NULL");
         }
     }
 }
