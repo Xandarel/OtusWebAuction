@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.BL.Lots.Responce;
 using OtusWebAuction.Contracts.Enums;
 using OtusWebAuction.Domain.Enums;
 using OtusWebAuction.Security;

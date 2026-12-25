@@ -1,5 +1,6 @@
 ﻿using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.BL.Lots.Responce;
 
 namespace OtusWebAuction.BL.Interfaces.Lot
 {

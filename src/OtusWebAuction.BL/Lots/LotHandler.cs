@@ -3,6 +3,7 @@ using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.BL.Lots.Responce;
 using OtusWebAuction.Domain.Enums;
 
 namespace OtusWebAuction.BL.Lots

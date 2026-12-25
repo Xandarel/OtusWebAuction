@@ -1,4 +1,6 @@
-﻿namespace OtusWebAuction.BL.Lots.Request
+﻿using OtusWebAuction.BL.Lots.Dto;
+
+namespace OtusWebAuction.BL.Lots.Request
 {
     /// <summary>
     /// Запрос для создания лота
@@ -31,6 +33,6 @@
         /// <summary>
         /// Изображения лота
         /// </summary>
-        public List<LotImageRequest>? Images { get; set; }
+        public List<LotImageDto>? Images { get; set; }
     }
 }

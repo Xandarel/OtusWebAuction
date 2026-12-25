@@ -20,5 +20,10 @@
         /// Имя продавца
         /// </summary>
         public required string SellerName { get; init; }
+
+        /// <summary>
+        /// Обложка лота
+        /// </summary>
+        public LotImageDto? Image { get; init; }
     }
 }

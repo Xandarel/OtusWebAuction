@@ -1,9 +1,9 @@
-﻿namespace OtusWebAuction.BL.Lots.Request
+﻿namespace OtusWebAuction.BL.Lots.Dto
 {
     /// <summary>
     /// Данные изображения лота, полученные от клиента.
     /// </summary>
-    public sealed class LotImageRequest
+    public sealed class LotImageDto
     {
         /// <summary>
         /// Содержимое файла

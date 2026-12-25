@@ -2,6 +2,7 @@
 using OtusWebAuction.BL.Interfaces.Lot;
 using OtusWebAuction.BL.Lots.Dto;
 using OtusWebAuction.BL.Lots.Request;
+using OtusWebAuction.BL.Lots.Responce;
 using OtusWebAuction.DB.Context;
 using OtusWebAuction.DB.Mapper;
 using OtusWebAuction.DB.Models;

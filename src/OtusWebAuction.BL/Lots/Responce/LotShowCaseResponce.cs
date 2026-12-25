@@ -1,4 +1,6 @@
-﻿namespace OtusWebAuction.BL.Lots.Dto
+﻿using OtusWebAuction.BL.Lots.Dto;
+
+namespace OtusWebAuction.BL.Lots.Responce
 {
     public sealed class LotShowCaseResponce
     {
