@@ -183,7 +183,9 @@ namespace OtusWebAuction
                     {
                         ServiceURL = s3.ServiceUrl,
                         ForcePathStyle = s3.ForcePathStyle,
-                        AuthenticationRegion = s3.Region
+                        AuthenticationRegion = s3.Region,
+                        RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+                        ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
                     }));
                 services.AddSingleton<IObjectStorage, S3ObjectStorage>();
             });

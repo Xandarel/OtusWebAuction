@@ -17,8 +17,13 @@ namespace OtusWebAuction.Storage
                 Key = objectKey,
                 InputStream = content,
                 ContentType = contentType,
-                AutoCloseStream = false
+                AutoCloseStream = false,
+                UseChunkEncoding = false
             };
+            if (content.CanSeek)
+            {
+                request.Headers.ContentLength = content.Length - content.Position;
+            }
 
             await s3.PutObjectAsync(request, ct);
         }

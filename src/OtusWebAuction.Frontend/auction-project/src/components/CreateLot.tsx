@@ -1,10 +1,10 @@
 import {type ChangeEvent, type SubmitEvent, useEffect, useState} from "react";
 import Form from "react-bootstrap/Form";
 import Button from "react-bootstrap/esm/Button";
-import {apiFetch} from "../api.ts";
+import {apiFetch, readErrorMessage} from "../api.ts";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import {ValidateLotRequest, decimalRegex} from "./validation.ts"
+import {ValidateLotImages, ValidateLotRequest, decimalRegex} from "./validation.ts"
 import {type LotProps, type CategoryDto, type ValidateResult} from "../interfaces/LotInterface.ts"
 
 function CreateLot(){
@@ -22,6 +22,8 @@ function CreateLot(){
     const [categoriesError, setCategoriesError] = useState<string | null>(null);
     const [errors, setErrors] = useState<ValidateResult | null>(null);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const [cover, setCover] = useState<File | null>(null);
+    const [images, setImages] = useState<File[]>([]);
 
     useEffect(() => {
         async function loadCategories() {
@@ -48,14 +50,9 @@ function CreateLot(){
         const name = submitter instanceof HTMLButtonElement ? submitter.name : '';
 
         if (name === 'draft') {
-            await apiFetch('/Lot/CreateLot', {
-                method: 'POST',
-                body: JSON.stringify(request),
-            });
-        } else if (name === 'publish') {
-            const validation = ValidateLotRequest(request);
-            setErrors(validation);
-            if (validation !== null) {
+            const imageValidation = ValidateLotImages(cover, images, false);
+            setErrors(imageValidation === null ? null : emptyLotErrors(imageValidation));
+            if (imageValidation !== null) {
                 return;
             }
 
@@ -63,23 +60,46 @@ function CreateLot(){
                 setSubmitError(null);
                 const response = await apiFetch('/Lot/CreateLot', {
                     method: 'POST',
-                    body: JSON.stringify({
-                        name: request.name,
-                        description: request.description,
-                        categoryId: Number(request.categoryId),
-                        startPrice: request.startPrice,
-                        buyoutPrice: request.buyoutPrice,
-                        minStep: request.minStep,
-                        endAt: request.endAt?.toISOString() ?? null,
-                    }),
+                    body: cover === null && images.length === 0
+                        ? JSON.stringify(request)
+                        : buildLotForm(request, cover, images),
                 });
                 if (!response.ok) {
-                    setSubmitError('Не удалось сохранить лот');
+                    setSubmitError(await readErrorMessage(response, 'Не удалось сохранить лот'));
+                }
+            } catch {
+                setSubmitError('Сервер недоступен');
+            }
+        } else if (name === 'publish') {
+            const validation = ValidateLotRequest(request);
+            const imageValidation = ValidateLotImages(cover, images, true);
+            const nextErrors = mergeErrors(validation, imageValidation);
+            setErrors(nextErrors);
+            if (nextErrors !== null) {
+                return;
+            }
+
+            try {
+                setSubmitError(null);
+                const response = await apiFetch('/Lot/CreateLot', {
+                    method: 'POST',
+                    body: buildLotForm(request, cover, images),
+                });
+                if (!response.ok) {
+                    setSubmitError(await readErrorMessage(response, 'Не удалось сохранить лот'));
                 }
             } catch {
                 setSubmitError('Сервер недоступен');
             }
         }
+    }
+
+    function handleCoverChange(event: ChangeEvent<HTMLInputElement>) {
+        setCover(event.target.files?.[0] ?? null);
+    }
+
+    function handleImagesChange(event: ChangeEvent<HTMLInputElement>) {
+        setImages(event.target.files === null ? [] : Array.from(event.target.files));
     }
 
     function handleChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
@@ -254,6 +274,37 @@ function CreateLot(){
                         <div className="invalid-feedback d-block">{errors.endAtError}</div>
                     )}
                 </Form.Group>
+                <Form.Group className="mb-3" controlId="form-cover">
+                    <Form.Label>Обложка</Form.Label>
+                    <Form.Control
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        onChange={handleCoverChange}
+                        isInvalid={errors?.coverError != null}
+                    />
+                    {cover !== null && <Form.Text className="d-block">{cover.name}</Form.Text>}
+                    <Form.Control.Feedback type="invalid">
+                        {errors?.coverError}
+                    </Form.Control.Feedback>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="form-images">
+                    <Form.Label>Остальные изображения</Form.Label>
+                    <Form.Control
+                        type="file"
+                        multiple
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        onChange={handleImagesChange}
+                        isInvalid={errors?.imagesError != null}
+                    />
+                    {images.length > 0 && (
+                        <Form.Text className="d-block">
+                            {images.map(image => image.name).join(', ')}
+                        </Form.Text>
+                    )}
+                    <Form.Control.Feedback type="invalid">
+                        {errors?.imagesError}
+                    </Form.Control.Feedback>
+                </Form.Group>
                 <Button variant="outline-secondary" name="draft" type="submit">
                     Сохранить черновик
                 </Button>{' '}
@@ -264,6 +315,75 @@ function CreateLot(){
             </Form>
         </>
     )
+}
+
+function emptyLotErrors(imageErrors: { coverError: string | null; imagesError: string | null }): ValidateResult {
+    return {
+        nameError: null,
+        descriptionError: null,
+        categoryIdError: null,
+        startPriceError: null,
+        buyoutError: null,
+        minStepError: null,
+        endAtError: null,
+        coverError: imageErrors.coverError,
+        imagesError: imageErrors.imagesError,
+    };
+}
+
+function mergeErrors(
+    lotErrors: ValidateResult | null,
+    imageErrors: { coverError: string | null; imagesError: string | null } | null,
+): ValidateResult | null {
+    if (lotErrors === null && imageErrors === null) {
+        return null;
+    }
+
+    return {
+        nameError: lotErrors?.nameError ?? null,
+        descriptionError: lotErrors?.descriptionError ?? null,
+        categoryIdError: lotErrors?.categoryIdError ?? null,
+        startPriceError: lotErrors?.startPriceError ?? null,
+        buyoutError: lotErrors?.buyoutError ?? null,
+        minStepError: lotErrors?.minStepError ?? null,
+        endAtError: lotErrors?.endAtError ?? null,
+        coverError: imageErrors?.coverError ?? null,
+        imagesError: imageErrors?.imagesError ?? null,
+    };
+}
+
+function buildLotForm(request: LotProps, cover: File | null, images: File[]): FormData {
+    const form = new FormData();
+    if (request.name !== null) {
+        form.append('name', request.name);
+    }
+    if (request.description !== null) {
+        form.append('description', request.description);
+    }
+    if (request.categoryId !== null) {
+        form.append('categoryId', request.categoryId);
+    }
+    if (request.startPrice !== null) {
+        form.append('startPrice', String(request.startPrice));
+    }
+    if (request.buyoutPrice !== null) {
+        form.append('buyoutPrice', String(request.buyoutPrice));
+    }
+    if (request.minStep !== null) {
+        form.append('minStep', String(request.minStep));
+    }
+    if (request.endAt !== null) {
+        form.append('endAt', request.endAt.toISOString());
+    }
+    if (cover !== null) {
+        form.append('files', cover);
+        for (const image of images) {
+            form.append('files', image);
+        }
+        form.append('coverIndex', '0');
+    }
+
+    return form;
 }
 
 export default CreateLot;

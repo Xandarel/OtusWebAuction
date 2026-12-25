@@ -26,4 +26,6 @@ export interface ValidateResult{
     buyoutError: string|null;
     minStepError: string|null;
     endAtError: string|null;
+    coverError: string|null;
+    imagesError: string|null;
 }

@@ -1,6 +1,6 @@
 import Card from 'react-bootstrap/Card';
 import {useState, useEffect} from "react";
-import {apiFetch} from "../api.ts";
+import {apiFetch, apiUrl} from "../api.ts";
 import {Pagination} from "react-bootstrap";
 
 interface  LotShowcaseDto {
@@ -9,6 +9,7 @@ interface  LotShowcaseDto {
     sellerName: string,
     currentBet: number | null,
     description: string,
+    coverImageUrl: string | null,
 }
 
 interface  LotsShowcaseState{
@@ -85,7 +86,11 @@ function  Showcase()
             <div className="lot-grid">
                 {items.lots.map(lot => (
                     <Card key={lot.id} className="lot-card">
-                        <div className="lot-media" aria-hidden="true" />
+                        <div className="lot-media">
+                            {lot.coverImageUrl !== null && (
+                                <img src={apiUrl(lot.coverImageUrl)} alt={lot.name} />
+                            )}
+                        </div>
                         <Card.Body>
                             <div className="lot-bid">{formatBet(lot.currentBet)}</div>
                             <Card.Title>{lot.name}</Card.Title>
