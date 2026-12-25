@@ -1,28 +1,20 @@
 ﻿namespace OtusWebAuction.BL.Lots.Dto
 {
     /// <summary>
-    /// Данные изображения лота, полученные от клиента.
+    /// Изображение лота в ответе API.
     /// </summary>
     public sealed class LotImageDto
     {
-        /// <summary>
-        /// Содержимое файла
-        /// </summary>
-        public required Stream Content { get; init; }
+        /// <summary>Идентификатор изображения</summary>
+        public required long Id { get; init; }
 
-        /// <summary>
-        /// Исходное имя файла
-        /// </summary>
-        public required string FileName { get; init; }
+        /// <summary>URL для получения файла через API</summary>
+        public required string Url { get; init; }
 
-        /// <summary>
-        /// MIME-тип файла
-        /// </summary>
-        public required string ContentType { get; init; }
+        /// <summary>Признак обложки лота</summary>
+        public bool IsCover { get; init; }
 
-        /// <summary>
-        /// Размер файла в байтах
-        /// </summary>
-        public long Length { get; init; }
+        /// <summary>Порядок отображения в галерее</summary>
+        public int SortOrder { get; init; }
     }
 }

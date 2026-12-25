@@ -22,8 +22,8 @@
         public required string SellerName { get; init; }
 
         /// <summary>
-        /// Обложка лота
+        /// URL обложки лота для витрины
         /// </summary>
-        public LotImageDto? Image { get; init; }
+        public string? CoverImageUrl { get; init; }
     }
 }

@@ -1,6 +1,4 @@
-﻿using OtusWebAuction.BL.Lots.Dto;
-
-namespace OtusWebAuction.BL.Lots.Request
+﻿namespace OtusWebAuction.BL.Lots.Request
 {
     /// <summary>
     /// Запрос для создания лота
@@ -29,10 +27,5 @@ namespace OtusWebAuction.BL.Lots.Request
         /// Дата окончания торгов
         /// </summary>
         public DateTime? EndAt { get; set; }
-
-        /// <summary>
-        /// Изображения лота
-        /// </summary>
-        public List<LotImageDto>? Images { get; set; }
     }
 }

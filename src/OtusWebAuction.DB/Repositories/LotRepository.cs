@@ -16,6 +16,7 @@ namespace OtusWebAuction.DB.Repositories
         {
             var lot = await dbContext.Lots
                 .AsNoTracking()
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {
@@ -47,6 +48,7 @@ namespace OtusWebAuction.DB.Repositories
         public async Task<LotDto?> UpdateLotAsync(long id, UpdateLotRequest request, CancellationToken ct)
         {
             Lot? lot = await dbContext.Lots
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {
@@ -80,6 +82,7 @@ namespace OtusWebAuction.DB.Repositories
         public async Task<LotDto?> SendToModerateAsync(long id, CancellationToken ct)
         {
             Lot? lot = await dbContext.Lots
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {
@@ -96,6 +99,7 @@ namespace OtusWebAuction.DB.Repositories
         public async Task<LotDto?> ApproveModerate(long id, CancellationToken ct)
         {
             Lot? lot = await dbContext.Lots
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {
@@ -112,6 +116,7 @@ namespace OtusWebAuction.DB.Repositories
         public async Task<LotDto?> RejectLotAsync(long id, CancellationToken ct)
         {
             Lot? lot = await dbContext.Lots
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {
@@ -182,6 +187,7 @@ namespace OtusWebAuction.DB.Repositories
                     .Take(pageSize)
                     .Include(x => x.User)
                     .Include(x => x.Bets)
+                    .Include(x => x.Images!.Where(image => image.IsCover))
                     .AsSplitQuery()
                     .ToListAsync(ct);
 

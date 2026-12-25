@@ -4,7 +4,7 @@ using OtusWebAuction.DB.Models;
 
 namespace OtusWebAuction.DB.Configurations
 {
-    sealed class LotImageConfiguration : IEntityTypeConfiguration<LotImage>
+    public sealed class LotImageConfiguration : IEntityTypeConfiguration<LotImage>
     {
         public void Configure(EntityTypeBuilder<LotImage> builder)
         {
@@ -25,8 +25,11 @@ namespace OtusWebAuction.DB.Configurations
                 .HasForeignKey(x => x.LotId)
                 .OnDelete(DeleteBehavior.Cascade);
             builder.HasIndex(x => x.LotId)
+                .HasDatabaseName("IX_LotImages_LotId");
+            builder.HasIndex(x => x.LotId)
                 .IsUnique()
-                .HasFilter("\"IsCover\" = TRUE");
+                .HasFilter("\"IsCover\" = TRUE")
+                .HasDatabaseName("IX_LotImages_LotId_Cover");
         }
     }
 }

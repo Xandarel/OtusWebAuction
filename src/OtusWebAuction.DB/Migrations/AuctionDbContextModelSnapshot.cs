@@ -136,6 +136,49 @@ namespace OtusWebAuction.DB.Migrations
                     b.ToTable("Lots", (string)null);
                 });
 
+            modelBuilder.Entity("OtusWebAuction.DB.Models.LotImage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("LotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LotId")
+                        .HasDatabaseName("IX_LotImages_LotId");
+
+                    b.HasIndex("LotId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_LotImages_LotId_Cover")
+                        .HasFilter("\"IsCover\" = TRUE");
+
+                    b.ToTable("LotImages", (string)null);
+                });
+
             modelBuilder.Entity("OtusWebAuction.DB.Models.LotStateHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -226,6 +269,17 @@ namespace OtusWebAuction.DB.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("OtusWebAuction.DB.Models.LotImage", b =>
+                {
+                    b.HasOne("OtusWebAuction.DB.Models.Lot", "Lot")
+                        .WithMany("Images")
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lot");
+                });
+
             modelBuilder.Entity("OtusWebAuction.DB.Models.LotStateHistory", b =>
                 {
                     b.HasOne("OtusWebAuction.DB.Models.Lot", "Lot")
@@ -245,6 +299,8 @@ namespace OtusWebAuction.DB.Migrations
             modelBuilder.Entity("OtusWebAuction.DB.Models.Lot", b =>
                 {
                     b.Navigation("Bets");
+
+                    b.Navigation("Images");
 
                     b.Navigation("LotStateHistories");
                 });
