@@ -35,7 +35,13 @@ namespace OtusWebAuction.IntegrationTests
                     ["RabbitMQOption:BetOptions:QueueName"] = "place-bet",
                     ["RabbitMQOption:UserEventsOptions:ExchangeName"] = "user.events",
                     ["RabbitMQOption:UserEventsOptions:RoutingKey"] = "user.registered",
-                    ["RabbitMQOption:UserEventsOptions:QueueName"] = "auction.user-registered"
+                    ["RabbitMQOption:UserEventsOptions:QueueName"] = "auction.user-registered",
+                    ["S3:ServiceUrl"] = "http://localhost:3900",
+                    ["S3:Region"] = "garage",
+                    ["S3:ForcePathStyle"] = "true",
+                    ["S3:Bucket"] = "lot-images",
+                    ["S3:AccessKey"] = "GKTESTACCESSKEY",
+                    ["S3:SecretKey"] = "test-secret-key"
                 };
 
                 if (!string.IsNullOrWhiteSpace(ConnectionString))
