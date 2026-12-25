@@ -84,8 +84,7 @@ namespace OtusWebAuction.DB.Mapper
         [UserMapping(Default = false)]
         private static string? MapCoverImageUrl(List<LotImage>? images)
         {
-            LotImage? cover = images?.FirstOrDefault(static image => image.IsCover)
-                ?? images?.OrderBy(static image => image.SortOrder).ThenBy(static image => image.Id).FirstOrDefault();
+            LotImage? cover = images?.FirstOrDefault(static image => image.IsCover);
 
             return cover is null ? null : BuildImageUrl(cover.Id);
         }
