@@ -5,7 +5,8 @@ import {apiFetch, readErrorMessage} from "../api.ts";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import {ValidateLotImages, ValidateLotRequest, decimalRegex} from "./validation.ts"
-import {type LotProps, type CategoryDto, type ValidateResult} from "../interfaces/LotInterface.ts"
+import {type LotProps, type CategoryDto, type ValidateResult, type LotDto} from "../interfaces/LotInterface.ts"
+import {useNavigate} from "react-router";
 
 function CreateLot(){
     const  [request, setRequest] = useState<LotProps>({
@@ -24,6 +25,7 @@ function CreateLot(){
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [cover, setCover] = useState<File | null>(null);
     const [images, setImages] = useState<File[]>([]);
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function loadCategories() {
@@ -66,7 +68,11 @@ function CreateLot(){
                 });
                 if (!response.ok) {
                     setSubmitError(await readErrorMessage(response, 'Не удалось сохранить лот'));
+                    return;
                 }
+
+                const lot: LotDto = await response.json();
+                navigate(`/Lot/${lot.id}`, { state: lot });
             } catch {
                 setSubmitError('Сервер недоступен');
             }
@@ -87,7 +93,11 @@ function CreateLot(){
                 });
                 if (!response.ok) {
                     setSubmitError(await readErrorMessage(response, 'Не удалось сохранить лот'));
+                    return;
                 }
+
+                const lot: LotDto = await response.json();
+                navigate(`/Lot/${lot.id}`, { state: lot });
             } catch {
                 setSubmitError('Сервер недоступен');
             }

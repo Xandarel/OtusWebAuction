@@ -2,6 +2,7 @@ import Card from 'react-bootstrap/Card';
 import {useState, useEffect} from "react";
 import {apiFetch, apiUrl} from "../api.ts";
 import {Pagination} from "react-bootstrap";
+import {Link} from "react-router";
 
 interface  LotShowcaseDto {
     id: number
@@ -85,7 +86,7 @@ function  Showcase()
 
             <div className="lot-grid">
                 {items.lots.map(lot => (
-                    <Card key={lot.id} className="lot-card">
+                    <Card key={lot.id} className="lot-card" as={Link} to={`/Lot/${lot.id}`}>
                         <div className="lot-media">
                             {lot.coverImageUrl !== null && (
                                 <img src={apiUrl(lot.coverImageUrl)} alt={lot.name} />

@@ -29,3 +29,27 @@ export interface ValidateResult{
     coverError: string|null;
     imagesError: string|null;
 }
+
+export interface LotImageDto {
+    id: number;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
+}
+
+export interface LotDto {
+    id: number;
+    name: string | null;
+    description: string | null;
+    categoryId: number | null;
+    sellerId: string;
+    startPrice: number | null;
+    buyoutPrice: number | null;
+    minStep: number | null;
+    status: string;
+    moderationStatus: string | null;
+    createdDate: string;
+    endAt: string | null;
+    coverImageUrl: string | null;
+    images: LotImageDto[];
+}

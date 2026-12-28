@@ -9,6 +9,7 @@ import Navbar from 'react-bootstrap/Navbar'
 import ProfileContext from './components/ProfileContext.tsx';
 import {useProfile} from './components/ProfileProvider.tsx';
 import CreateLot from "./components/CreateLot.tsx";
+import LotPage from "./components/LotPage.tsx";
 
 function App() {
     const navigate = useNavigate();
@@ -60,6 +61,7 @@ function App() {
                     <Route path="/Login" element={<SignIn />} />
                     <Route path="/Profile" element={<ProfileContext />} />
                     <Route path="/CreateLot" element={<CreateLot />} />
+                    <Route path="/Lot/:id" element={<LotPage />} />
                 </Routes>
             </main>
         </>
