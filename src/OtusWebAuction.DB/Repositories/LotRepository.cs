@@ -240,15 +240,7 @@ namespace OtusWebAuction.DB.Repositories
             List<LotImage> created = [];
             foreach (NewLotImage image in images)
             {
-                LotImage entity = new()
-                {
-                    LotId = lotId,
-                    ObjectKey = image.ObjectKey,
-                    ContentType = image.ContentType,
-                    IsCover = false,
-                    SortOrder = sortOrder++,
-                    CreatedDate = now
-                };
+                LotImage entity = ImageMapper.ToLotImage(image, lotId, sortOrder++, now);
                 dbContext.LotImages.Add(entity);
                 created.Add(entity);
             }
