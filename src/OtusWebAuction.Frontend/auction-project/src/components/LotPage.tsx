@@ -1,5 +1,10 @@
 import {useEffect, useState} from "react";
 import {useLocation, useParams} from "react-router";
+import Alert from "react-bootstrap/Alert";
+import Card from "react-bootstrap/Card";
+import Col from "react-bootstrap/Col";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
 import {apiFetch, apiUrl, readErrorMessage} from "../api.ts";
 import {type LotDto} from "../interfaces/LotInterface.ts";
 
@@ -79,7 +84,7 @@ function LotPage() {
     }, [id, passedLot]);
 
     if (id === undefined) {
-        return <p className="lot-status">Лот не найден</p>;
+        return <Alert variant="danger">Лот не найден</Alert>;
     }
 
     if (passedLot === null && loading) {
@@ -87,51 +92,57 @@ function LotPage() {
     }
 
     if (error !== null) {
-        return <p className="lot-status">{error}</p>;
+        return <Alert variant="danger">{error}</Alert>;
     }
 
     if (lot === null) {
-        return <p className="lot-status">Лот не найден</p>;
+        return <Alert variant="danger">Лот не найден</Alert>;
     }
 
     return (
-        <article className="lot-page">
-            <div className="lot-page-media">
-                {lot.coverImageUrl !== null && (
-                    <img src={apiUrl(lot.coverImageUrl)} alt={lot.name ?? 'Лот'} />
-                )}
-            </div>
-            <h1>{lot.name ?? 'Без названия'}</h1>
-            <p className="lot-page-price">{formatPrice(lot.startPrice)}</p>
-            {lot.description !== null && <p>{lot.description}</p>}
-            <dl className="lot-page-meta">
-                <div>
-                    <dt>Статус</dt>
-                    <dd>{lot.status}</dd>
-                </div>
-                <div>
-                    <dt>Цена выкупа</dt>
-                    <dd>{formatPrice(lot.buyoutPrice)}</dd>
-                </div>
-                <div>
-                    <dt>Минимальный шаг</dt>
-                    <dd>{formatPrice(lot.minStep)}</dd>
-                </div>
-                {lot.endAt !== null && (
-                    <div>
-                        <dt>Окончание торгов</dt>
-                        <dd>{new Date(lot.endAt).toLocaleString('ru-RU')}</dd>
-                    </div>
-                )}
-            </dl>
+        <Container>
+            <Card className="lot-page-card">
+                <Row className="g-0">
+                    {lot.coverImageUrl !== null && (
+                        <Col md={6}>
+                            <div className="lot-media">
+                                <img src={apiUrl(lot.coverImageUrl)} alt={lot.name ?? 'Лот'} />
+                            </div>
+                        </Col>
+                    )}
+                    <Col md={lot.coverImageUrl !== null ? 6 : 12}>
+                        <Card.Body>
+                            <div className="lot-bid">{formatPrice(lot.startPrice)}</div>
+                            <Card.Title as="h1">{lot.name ?? 'Без названия'}</Card.Title>
+                            {lot.description !== null && (
+                                <Card.Text>{lot.description}</Card.Text>
+                            )}
+                            <p className="mb-2"><strong>Статус:</strong> {lot.status}</p>
+                            <p className="mb-2"><strong>Цена выкупа:</strong> {formatPrice(lot.buyoutPrice)}</p>
+                            <p className="mb-2"><strong>Минимальный шаг:</strong> {formatPrice(lot.minStep)}</p>
+                            {lot.endAt !== null && (
+                                <p className="mb-0">
+                                    <strong>Окончание торгов:</strong> {new Date(lot.endAt).toLocaleString('ru-RU')}
+                                </p>
+                            )}
+                        </Card.Body>
+                    </Col>
+                </Row>
+            </Card>
             {lot.images.length > 0 && (
-                <div className="lot-page-gallery">
+                <Row className="g-3 mt-3">
                     {lot.images.map(image => (
-                        <img key={image.id} src={apiUrl(image.url)} alt="" />
+                        <Col key={image.id} xs={6} md={4}>
+                            <Card>
+                                <div className="lot-media">
+                                    <img src={apiUrl(image.url)} alt="" />
+                                </div>
+                            </Card>
+                        </Col>
                     ))}
-                </div>
+                </Row>
             )}
-        </article>
+        </Container>
     );
 }
 
