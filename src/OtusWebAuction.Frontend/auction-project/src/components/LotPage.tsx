@@ -39,7 +39,7 @@ function LotPage() {
     const [fetchedLot, setFetchedLot] = useState<LotDto | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(passedLot === null);
-    const [bet, setBet] = useState<number | null>(null);
+    const [bet, setBet] = useState<number>(0);
 
     const lot = passedLot ?? fetchedLot;
 
@@ -83,6 +83,7 @@ function LotPage() {
                 }
 
                 const data: LotDto = await response.json();
+                setBet((data.currentPrice ?? 0) + (data.minStep ?? 1))
                 if (!cancelled) {
                     setFetchedLot(data);
                 }
@@ -122,7 +123,7 @@ function LotPage() {
     }
     function handleChange(event: ChangeEvent<HTMLInputElement>) {
         const value = event.target.value;
-        setBet(value === '' ? null : Number(value));
+        setBet(Number(value));
     }
 
 
@@ -139,12 +140,13 @@ function LotPage() {
                     )}
                     <Col md={lot.coverImageUrl !== null ? 6 : 12}>
                         <Card.Body>
-                            <div className="lot-bid">{formatPrice(lot.startPrice)}</div>
+                            <div className="lot-bid">{formatPrice(lot.currentPrice ?? lot.startPrice )}</div>
                             <Card.Title as="h1">{lot.name ?? 'Без названия'}</Card.Title>
                             {lot.description !== null && (
                                 <Card.Text>{lot.description}</Card.Text>
                             )}
                             <p className="mb-2"><strong>Статус:</strong> {lot.status}</p>
+                            <p className="mb-2"><strong>Текущая ставка:</strong> {lot.currentPrice ?? 0}</p>
                             <p className="mb-2"><strong>Цена выкупа:</strong> {formatPrice(lot.buyoutPrice)}</p>
                             <p className="mb-2"><strong>Минимальный шаг:</strong> {formatPrice(lot.minStep)}</p>
                             {lot.endAt !== null && (
@@ -161,7 +163,7 @@ function LotPage() {
                                         step={lot.minStep ?? 1}
                                         name="userBet"
                                         onChange={handleChange}
-                                        value={bet ?? (lot.currentPrice ?? 0) + (lot.minStep ?? 1)}
+                                        value={bet}
                                     />
                                     <Form.Control.Feedback type="invalid">
                                         {error}
