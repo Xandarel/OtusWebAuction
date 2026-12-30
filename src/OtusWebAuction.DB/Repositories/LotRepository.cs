@@ -18,6 +18,7 @@ namespace OtusWebAuction.DB.Repositories
             var lot = await dbContext.Lots
                 .AsNoTracking()
                 .Include(x => x.Images)
+                .Include(x => x.Bets)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (lot is null)
             {

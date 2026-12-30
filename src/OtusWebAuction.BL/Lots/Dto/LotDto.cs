@@ -28,6 +28,11 @@ namespace OtusWebAuction.BL.Lots.Dto
         /// <summary>Минимальное повышение ставки</summary>
         public decimal? MinStep { get; init; }
 
+        /// <summary>
+        /// Текущая цена лота аукциона
+        /// </summary>
+        public decimal? CurrentPrice { get; set; }
+
         /// <summary>Статус лота</summary>
         public LotStatus Status { get; set; }
 

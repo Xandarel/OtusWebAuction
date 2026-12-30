@@ -199,7 +199,7 @@ namespace OtusWebAuction.Controllers
         /// <returns>данные лота и список изображений</returns>
         [AllowAnonymous]
         [HttpGet("GetLot/{id:long}")]
-        public async Task<IActionResult> GetLot(long id, CancellationToken ct)
+        public async Task<ActionResult<LotDto>> GetLot(long id, CancellationToken ct)
         {
             LotResultDto result = await lotHandler.GetLot(id, User.GetUserId(), ct);
             return result.Status switch

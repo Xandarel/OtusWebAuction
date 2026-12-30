@@ -44,6 +44,7 @@ namespace OtusWebAuction.DB.Mapper
         [MapperIgnoreSource(nameof(Lot.LotStateHistories))]
         [MapProperty(nameof(Lot.Images), nameof(LotDto.Images), Use = nameof(MapImages))]
         [MapProperty(nameof(Lot.Images), nameof(LotDto.CoverImageUrl), Use = nameof(MapCoverImageUrl))]
+        [MapProperty(nameof(Lot.Bets), nameof(LotDto.CurrentPrice), Use = nameof(MapCurrentBet))]
         public static partial LotDto ToLotDto(Lot lot);
 
         [MapperIgnoreSource(nameof(Lot.CategoryId))]

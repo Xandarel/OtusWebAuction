@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {type ChangeEvent, type SubmitEvent, useEffect, useState} from "react";
 import {useLocation, useParams} from "react-router";
 import Alert from "react-bootstrap/Alert";
 import Card from "react-bootstrap/Card";
@@ -7,6 +7,9 @@ import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import {apiFetch, apiUrl, readErrorMessage} from "../api.ts";
 import {type LotDto} from "../interfaces/LotInterface.ts";
+import Button from "react-bootstrap/Button";
+import Form from "react-bootstrap/Form";
+import {decimalRegex} from "./validation.ts";
 
 const priceFormat = new Intl.NumberFormat('ru-RU', {
     minimumFractionDigits: 0,
@@ -37,8 +40,28 @@ function LotPage() {
     const [fetchedLot, setFetchedLot] = useState<LotDto | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(passedLot === null);
+    const [bet, setBet] = useState<number | null>(null);
 
     const lot = passedLot ?? fetchedLot;
+
+
+
+    async function CreateBet(event: SubmitEvent<HTMLFormElement>): Promise<void>
+    {
+        event.preventDefault();
+
+        const response = await apiFetch('/Bet/CreateBet', {
+            method: 'POST',
+            body: JSON.stringify({
+                lotId: Number(id),
+                amountRate: bet,
+            }),
+        });
+        if (!response.ok) {
+            setError(await readErrorMessage(response, 'Не удалось сделать ставку'));
+            return;
+        }
+    }
 
     useEffect(() => {
         if (id === undefined || passedLot !== null) {
@@ -98,6 +121,11 @@ function LotPage() {
     if (lot === null) {
         return <Alert variant="danger">Лот не найден</Alert>;
     }
+    function handleChange(event: ChangeEvent<HTMLInputElement>) {
+        const value = event.target.value;
+        setBet(value === '' ? null : Number(value));
+    }
+
 
     return (
         <Container>
@@ -125,6 +153,25 @@ function LotPage() {
                                     <strong>Окончание торгов:</strong> {new Date(lot.endAt).toLocaleString('ru-RU')}
                                 </p>
                             )}
+                            <Form noValidate onSubmit={CreateBet}>
+                                <Form.Group className="mb-3" controlId="form-start-price">
+                                    <Form.Label>Поставить</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        min={0}
+                                        step={lot.minStep ?? 1}
+                                        name="userBet"
+                                        onChange={handleChange}
+                                        value={bet ?? (lot.currentPrice ?? 0) + (lot.minStep ?? 1)}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {error}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                                <Button variant="outline-secondary" name="bet" type="submit">
+                                    Поставить
+                                </Button>
+                            </Form>
                         </Card.Body>
                     </Col>
                 </Row>

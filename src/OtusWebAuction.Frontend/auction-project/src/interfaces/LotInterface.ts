@@ -48,6 +48,7 @@ export interface LotDto {
     minStep: number | null;
     status: string;
     moderationStatus: string | null;
+    currentPrice: number | null;
     createdDate: string;
     endAt: string | null;
     coverImageUrl: string | null;
