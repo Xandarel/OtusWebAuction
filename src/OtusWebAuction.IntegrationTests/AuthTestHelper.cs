@@ -16,7 +16,8 @@ namespace OtusWebAuction.IntegrationTests
 
         public static async Task<TestAuthUser> RegisterUserAsync(
             AuctionWebApplicationFactory factory,
-            HttpClient client)
+            HttpClient client,
+            UserRole role = UserRole.User)
         {
             Guid userId = Guid.NewGuid();
 
@@ -24,24 +25,26 @@ namespace OtusWebAuction.IntegrationTests
             IUserRepository userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
             await userRepository.EnsureExistsAsync(userId, CancellationToken.None);
 
-            string token = CreateAccessToken(userId);
+            string token = CreateAccessToken(userId, role);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             return new TestAuthUser(userId);
         }
 
-        public static async Task<HttpClient> CreateAuthenticatedClientAsync(AuctionWebApplicationFactory factory)
+        public static async Task<HttpClient> CreateAuthenticatedClientAsync(
+            AuctionWebApplicationFactory factory,
+            UserRole role = UserRole.User)
         {
             HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 HandleCookies = true,
             });
             client.DefaultRequestHeaders.Add("X-Requested-With", "fetch");
-            await RegisterUserAsync(factory, client);
+            await RegisterUserAsync(factory, client, role);
             return client;
         }
 
-        private static string CreateAccessToken(Guid userId)
+        private static string CreateAccessToken(Guid userId, UserRole role)
         {
             JwtOptions jwt = new JwtOptions
             {
@@ -58,7 +61,7 @@ namespace OtusWebAuction.IntegrationTests
             [
                 new(JwtRegisteredClaimNames.Sub, userId.ToString()),
                 new(JwtRegisteredClaimNames.Email, $"{userId:N}@example.test"),
-                new("Role", UserRole.User.ToString())
+                new("Role", role.ToString())
             ];
 
             JwtSecurityToken token = new JwtSecurityToken(
