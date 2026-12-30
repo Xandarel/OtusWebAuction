@@ -9,7 +9,6 @@ import {apiFetch, apiUrl, readErrorMessage} from "../api.ts";
 import {type LotDto} from "../interfaces/LotInterface.ts";
 import Button from "react-bootstrap/Button";
 import Form from "react-bootstrap/Form";
-import {decimalRegex} from "./validation.ts";
 
 const priceFormat = new Intl.NumberFormat('ru-RU', {
     minimumFractionDigits: 0,

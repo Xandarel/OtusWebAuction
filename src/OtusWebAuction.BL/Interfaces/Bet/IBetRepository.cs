@@ -10,10 +10,10 @@ namespace OtusWebAuction.BL.Interfaces.Bet
         Task<decimal?> GetMaxAmountByLotIdAsync(long lotId, CancellationToken ct);
 
         /// <summary>
-        /// Открывает транзакцию и блокирует строку лота до коммита.
-        /// null — лот не найден или удалён.
+        /// Блокирует строку лота в текущей транзакции до её завершения.
+        /// false — лот не найден или удалён.
         /// </summary>
-        Task<ILotBetLock?> LockLotAsync(long lotId, CancellationToken ct);
+        Task<bool> LockLotAsync(long lotId, CancellationToken ct);
 
         Task<BetDto> CreateBetAsync(CreateBetRequest request, Guid customerId, CancellationToken ct);
     }

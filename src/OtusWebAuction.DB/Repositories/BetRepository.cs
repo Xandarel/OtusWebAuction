@@ -50,28 +50,8 @@ namespace OtusWebAuction.DB.Repositories
                 .MaxAsync(x => x.AmountRate, ct);
         }
 
-        public async Task<ILotBetLock?> LockLotAsync(long lotId, CancellationToken ct)
-        {
-            IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(ct);
-            try
-            {
-                bool found = await LockLotRowAsync(lotId, transaction, ct);
-                if (!found)
-                {
-                    await transaction.RollbackAsync(ct);
-                    await transaction.DisposeAsync();
-                    return null;
-                }
-
-                return new LotBetLock(transaction);
-            }
-            catch
-            {
-                await transaction.RollbackAsync(ct);
-                await transaction.DisposeAsync();
-                throw;
-            }
-        }
+        public Task<bool> LockLotAsync(long lotId, CancellationToken ct) =>
+            LockLotRowAsync(lotId, ct);
 
         public async Task<BetDto> CreateBetAsync(CreateBetRequest request, Guid customerId, CancellationToken ct)
         {
@@ -92,8 +72,11 @@ namespace OtusWebAuction.DB.Repositories
             return BetMapper.ToBetDto(bet);
         }
 
-        private async Task<bool> LockLotRowAsync(long lotId, IDbContextTransaction transaction, CancellationToken ct)
+        private async Task<bool> LockLotRowAsync(long lotId, CancellationToken ct)
         {
+            IDbContextTransaction transaction = dbContext.Database.CurrentTransaction
+                ?? throw new InvalidOperationException("Блокировка лота требует открытой транзакции.");
+
             DbConnection connection = dbContext.Database.GetDbConnection();
             if (connection.State != ConnectionState.Open)
             {
@@ -111,27 +94,6 @@ namespace OtusWebAuction.DB.Repositories
 
             await using DbDataReader reader = await command.ExecuteReaderAsync(ct);
             return await reader.ReadAsync(ct);
-        }
-
-        private sealed class LotBetLock(IDbContextTransaction transaction) : ILotBetLock
-        {
-            private bool _committed;
-
-            public async Task CommitAsync(CancellationToken ct)
-            {
-                await transaction.CommitAsync(ct);
-                _committed = true;
-            }
-
-            public async ValueTask DisposeAsync()
-            {
-                if (!_committed)
-                {
-                    await transaction.RollbackAsync();
-                }
-
-                await transaction.DisposeAsync();
-            }
         }
     }
 }
