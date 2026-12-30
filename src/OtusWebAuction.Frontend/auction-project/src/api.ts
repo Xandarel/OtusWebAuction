@@ -46,7 +46,7 @@ export async function readFieldErrors(response: Response): Promise<FieldErrors |
 export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     headers.set('X-Requested-With', 'fetch');
-    if (init.body !== undefined && !headers.has('Content-Type')) {
+    if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
     }
 

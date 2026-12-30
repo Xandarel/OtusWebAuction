@@ -28,6 +28,11 @@ namespace OtusWebAuction.BL.Lots.Dto
         /// <summary>Минимальное повышение ставки</summary>
         public decimal? MinStep { get; init; }
 
+        /// <summary>
+        /// Текущая цена лота аукциона
+        /// </summary>
+        public decimal? CurrentPrice { get; set; }
+
         /// <summary>Статус лота</summary>
         public LotStatus Status { get; set; }
 
@@ -40,5 +45,11 @@ namespace OtusWebAuction.BL.Lots.Dto
         /// Дата окончания торгов
         /// </summary>
         public DateTime? EndAt { get; set; }
+
+        /// <summary>URL обложки лота</summary>
+        public string? CoverImageUrl { get; init; }
+
+        /// <summary>Галерея изображений лота</summary>
+        public IReadOnlyList<LotImageDto> Images { get; init; } = [];
     }
 }

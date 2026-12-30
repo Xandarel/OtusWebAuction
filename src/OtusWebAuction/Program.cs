@@ -1,5 +1,8 @@
 ﻿using System.Text.Json.Serialization;
+using Amazon.Runtime;
+using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using OtusWebAuction.Background;
@@ -8,6 +11,7 @@ using OtusWebAuction.BL.Catrgory;
 using OtusWebAuction.BL.Interfaces.Bet;
 using OtusWebAuction.BL.Interfaces.Categories;
 using OtusWebAuction.BL.Interfaces.Lot;
+using OtusWebAuction.BL.Interfaces.S3;
 using OtusWebAuction.BL.Interfaces.User;
 using OtusWebAuction.BL.Lots;
 using OtusWebAuction.Contracts.Options;
@@ -18,6 +22,7 @@ using OtusWebAuction.DB.Repositories;
 using OtusWebAuction.Options;
 using OtusWebAuction.RabbitMq.Consumer;
 using OtusWebAuction.Security;
+using OtusWebAuction.Storage;
 using Serilog;
 using Serilog.Events;
 
@@ -33,8 +38,18 @@ namespace OtusWebAuction
                 .ReadFrom.Configuration(context.Configuration)
                 .Enrich.FromLogContext());
 
+            const long maxImageUploadBytes = 52_428_800;
+            builder.WebHost.ConfigureKestrel(server =>
+            {
+                server.Limits.MaxRequestBodySize = maxImageUploadBytes;
+            });
+
             builder.Host.ConfigureServices((context, services) =>
             {
+                services.Configure<FormOptions>(options =>
+                {
+                    options.MultipartBodyLengthLimit = maxImageUploadBytes;
+                });
                 services.AddControllers().AddJsonOptions(options =>
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -148,6 +163,31 @@ namespace OtusWebAuction
                 services.AddHostedService<UserRegisteredConsumer>();
                 services.AddOptions<LotExpirationOptions>().BindConfiguration(LotExpirationOptions.SectionName);
                 services.AddOptions<RabbitMQOption>().BindConfiguration(RabbitMQOption.SectionName);
+                services.AddOptions<S3Options>().BindConfiguration(S3Options.SectionName);
+                S3Options s3 = context.Configuration
+                    .GetSection(S3Options.SectionName)
+                    .Get<S3Options>()
+                    ?? throw new InvalidOperationException("Section 'S3' is missing.");
+                if (string.IsNullOrWhiteSpace(s3.ServiceUrl)
+                    || string.IsNullOrWhiteSpace(s3.Region)
+                    || string.IsNullOrWhiteSpace(s3.Bucket)
+                    || string.IsNullOrWhiteSpace(s3.AccessKey)
+                    || string.IsNullOrWhiteSpace(s3.SecretKey))
+                {
+                    throw new InvalidOperationException("Section 'S3' is incomplete. Set ServiceUrl, Region, Bucket, AccessKey and SecretKey.");
+                }
+
+                services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
+                    new BasicAWSCredentials(s3.AccessKey, s3.SecretKey),
+                    new AmazonS3Config
+                    {
+                        ServiceURL = s3.ServiceUrl,
+                        ForcePathStyle = s3.ForcePathStyle,
+                        AuthenticationRegion = s3.Region,
+                        RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+                        ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
+                    }));
+                services.AddSingleton<IObjectStorage, S3ObjectStorage>();
             });
 
             WebApplication app = builder.Build();

@@ -20,5 +20,10 @@
         /// Имя продавца
         /// </summary>
         public required string SellerName { get; init; }
+
+        /// <summary>
+        /// URL обложки лота для витрины
+        /// </summary>
+        public string? CoverImageUrl { get; init; }
     }
 }

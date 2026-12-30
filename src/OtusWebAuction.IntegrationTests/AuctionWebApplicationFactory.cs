@@ -7,6 +7,8 @@ namespace OtusWebAuction.IntegrationTests
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.DependencyInjection.Extensions;
     using Npgsql;
+    using OtusWebAuction.BL.Interfaces.S3;
+    using OtusWebAuction.IntegrationTests.Infrastructure;
     using OtusWebAuction.RabbitMq.Consumer;
 
     public class AuctionWebApplicationFactory : WebApplicationFactory<Program>
@@ -35,7 +37,13 @@ namespace OtusWebAuction.IntegrationTests
                     ["RabbitMQOption:BetOptions:QueueName"] = "place-bet",
                     ["RabbitMQOption:UserEventsOptions:ExchangeName"] = "user.events",
                     ["RabbitMQOption:UserEventsOptions:RoutingKey"] = "user.registered",
-                    ["RabbitMQOption:UserEventsOptions:QueueName"] = "auction.user-registered"
+                    ["RabbitMQOption:UserEventsOptions:QueueName"] = "auction.user-registered",
+                    ["S3:ServiceUrl"] = "http://localhost:3900",
+                    ["S3:Region"] = "garage",
+                    ["S3:ForcePathStyle"] = "true",
+                    ["S3:Bucket"] = "lot-images",
+                    ["S3:AccessKey"] = "GKTESTACCESSKEY",
+                    ["S3:SecretKey"] = "test-secret-key"
                 };
 
                 if (!string.IsNullOrWhiteSpace(ConnectionString))
@@ -58,6 +66,8 @@ namespace OtusWebAuction.IntegrationTests
             {
                 RemoveHostedService<BetConsumer>(services);
                 RemoveHostedService<UserRegisteredConsumer>(services);
+                services.RemoveAll<IObjectStorage>();
+                services.AddSingleton<IObjectStorage, InMemoryObjectStorage>();
             });
         }
 
